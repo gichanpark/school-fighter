@@ -99,7 +99,8 @@ body[data-screen=fight] .stage{position:fixed;inset:0;height:auto;min-height:0}b
 .gz{display:flex;gap:6px;align-items:flex-start}.side:not(.r) .gz{flex-direction:row-reverse}.ga{flex:0 0 70%;position:relative;height:14px;margin-top:4px;background:#22203a;border:2px solid #fff;border-radius:3px;}
 /* 세트 표시: 켜지면 하얀 바탕, 꺼지면 어두운 바탕(글자와 그림은 그대로) */
 .zi{width:24px;height:24px;flex:none;image-rendering:pixelated;vertical-align:middle}.zt{flex:1;display:flex;gap:4px;align-items:center;margin-top:4px;font:400 15px/1.2 var(--sm);white-space:nowrap;overflow:hidden}.side:not(.r) .zt{justify-content:flex-end}.zt span{padding:1px 5px;border-radius:4px;background:#000a;text-shadow:none;overflow:hidden}.zt.on span{background:#fff;color:#1c1b33}
-#zin{position:absolute;left:50%;top:122px;transform:translateX(-50%);display:flex;gap:8px;align-items:center;max-width:92%;background:#000c;border:3px solid #fff;border-radius:6px;padding:6px 12px;font:400 15px/1.35 var(--sm);word-break:keep-all;pointer-events:none}
+/* 내 세트 안내: 첫 판 시작할 때만, 스틱과 버튼 사이 빈 곳에 */
+#zin{position:absolute;left:50%;bottom:44px;transform:translateX(-50%);display:flex;gap:8px;align-items:center;width:max-content;max-width:min(40%,460px);background:#000c;border:3px solid #fff;border-radius:6px;padding:6px 12px;font:400 15px/1.35 var(--sm);word-break:keep-all;pointer-events:none}
 .zs{display:flex!important;gap:6px;align-items:center;justify-content:center;margin-top:4px;text-align:left;line-height:1.2}.zs.on{font-weight:400;background:var(--y);border-radius:4px;padding:2px 4px}#buyZ{justify-content:flex-start;margin:0 0 10px;font-size:15px}
 .zb{display:flex;gap:12px;align-items:center;border:3px dashed #9aa1b8;border-radius:8px;padding:8px 12px;margin-bottom:14px;font-size:15px;word-break:keep-all}.zb.on{border:3px solid var(--ink);background:var(--y)}.zb .zi{width:48px;height:48px}.zb b{display:block;font-family:var(--pix);font-size:18px}
 #loadVs figure{max-width:42vw}.zc{margin:6px 0 0;font-size:15px;line-height:1.35;word-break:keep-all}#loadVs .zc img{width:24px;vertical-align:middle;margin-right:6px;transform:none}
@@ -133,5 +134,5 @@ body.kb #pad{display:none}body.kb #keys{display:block}
 @media(max-width:520px){.sureB{grid-template-columns:1fr}#sureI{width:140px;margin:auto}}
 @media(max-height:480px){.sureB{margin:6px 0}#sureI{width:120px}header{padding:4px 10px}h1{font-size:18px;font-family:var(--pix)}.tabs button{min-height:42px}.opts{padding:8px 10px}.go{padding:6px 10px}.go button{min-height:46px;font-size:18px;font-family:var(--pix)}.acts button{min-height:44px;font-size:15px;font-family:var(--sm)}.btns{transform:scale(.84);transform-origin:100% 100%}#stick{transform:scale(.84);transform-origin:0 100%}.hp{height:20px}.hp em{font-size:15px;font-family:var(--sm);line-height:14px}.who{height:20px;font-size:15px;font-family:var(--sm)}#ping{top:64px}#quit{top:62px}#codeBig{font-size:36px;font-family:var(--pix)}.card{padding:12px}.two>div{padding:10px}}
 @media(max-width:700px){.zt span{display:none}.zt .zi{width:18px;height:18px;margin-top:-2px}.zt.on .zi{outline:2px solid #fff}}
-@media(max-height:480px){#zin{top:92px}}
+@media(orientation:portrait),(max-width:760px){#zin{bottom:auto;top:32%;max-width:92%}}
 @media(prefers-reduced-motion:reduce){#kX.ready,.side.hit .hp{animation:none}.num.n1,.num.n2,.num.n3{animation:up .75s ease-out forwards}}
