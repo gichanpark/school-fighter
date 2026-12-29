@@ -69,6 +69,9 @@ async function sync() { await acct.busy.catch(() => {}); const c = await acct.ch
 /* ---------- 소리 ---------- */
 const wake = () => { F.sound.load(window.asset('lib/sfx.mp3')); window.Music.wake(); };
 for (const e of ['pointerdown', 'touchend', 'keydown']) addEventListener(e, wake, true);
+/* 창이 꺼지면 소리도 끊기(다른 앱, 최근 앱 화면, 화면 끄기). 최근 앱 화면에서는 hidden이 안 올 수 있어서 blur도 봄 */
+const rest = v => { F.sound.rest(v); window.Music.rest(v); };
+document.addEventListener('visibilitychange', () => rest(document.hidden)); for (const e of ['blur', 'pagehide']) addEventListener(e, () => rest(true)); document.addEventListener('freeze', () => rest(true)); for (const e of ['focus', 'pageshow']) addEventListener(e, () => { if (!document.hidden) rest(false); });
 const sndText = () => $('snd').textContent = F.sound.on ? '소리 켜짐' : '소리 꺼짐'; F.sound.on = store.get('yi-sound') !== 'off'; window.Music.on = F.sound.on; sndText();
 $('snd').onclick = () => { F.sound.on = !F.sound.on; store.set('yi-sound', F.sound.on ? 'on' : 'off'); sndText(); window.Music.on = F.sound.on; };
 
