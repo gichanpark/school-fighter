@@ -1,0 +1,51 @@
+효과음 출처
+
+sfx.mp3에 들어 있는 소리는 전부 CC0 1.0(저작권 포기)이라 게임에 넣어 나눠 줘도 되고 이름을 안 적어도 됨.
+https://creativecommons.org/publicdomain/zero/1.0/
+원본에서 필요한 부분만 자르고 크기를 맞춰 한 파일로 묶었음.
+
+받은 곳 (npm, 2026-12-29)
+- game-sound-effects 0.2.6: Kenney와 OpenGameArt 소리. 소리는 CC0라고 적혀 있음
+- media-cut-workbench-sounds-sfx 0.1.0: Ben Burnes 소리. CC0라고 적혀 있음
+
+만든 사람
+- Kenney (kenney.nl): Impact Sounds, RPG Audio
+- Ben Burnes: Organic Wooshes, Books Paper Writing. 받은 모음에 실제 녹음이라고 적혀 있음
+- OpenGameArt (opengameart.org): 모음에 파일별 작가 이름이 안 들어 있어서 작가는 확인 못 함
+
+게임 속 이름 / 만든 곳 / 원본 파일
+- 휙 / Ben Burnes / audio/001-whoosh-fast.wav (Micro Pack - Organic Wooshes/Swish 1.wav)
+- 휙2 / Ben Burnes / audio/002-whoosh-fast.wav (Micro Pack - Organic Wooshes/Swish 2.wav)
+- 휙3 / Ben Burnes / audio/003-whoosh-fast.wav (Micro Pack - Organic Wooshes/Classic Swish 1.wav)
+- 부웅 / Ben Burnes / audio/008-swish.wav (Micro Pack - Organic Wooshes/Gentle Swish.wav)
+- 쉭 / Ben Burnes / audio/009-swish.wav (Micro Pack - Organic Wooshes/Slash.wav)
+- 빙글 / Ben Burnes / audio/005-whoosh-slow.wav (Micro Pack - Organic Wooshes/Twirl 1.wav)
+- 슥 / Kenney / rpg-audio/knifeSlice.mp3
+- 스윽 / Kenney / rpg-audio/drawKnife1.mp3
+- 퍽 / Kenney / impact-sounds/impactPunch_heavy_001.mp3
+- 툭 / Kenney / impact-sounds/impactPunch_medium_000.mp3
+- 쿵 / OpenGameArt / opengameart/ground_slam-1.mp3
+- 쿵2 / OpenGameArt / opengameart/ground_slam-2.mp3
+- 나무 / Kenney / impact-sounds/impactPlank_medium_000.mp3
+- 나무2 / Kenney / impact-sounds/impactWood_light_000.mp3
+- 나무3 / OpenGameArt / opengameart/wood_chop-2.mp3
+- 쇠 / Kenney / impact-sounds/impactMetal_medium_000.mp3
+- 쇠2 / Kenney / impact-sounds/impactMetal_light_001.mp3
+- 딱 / Kenney / impact-sounds/impactPlate_light_000.mp3
+- 톡 / Kenney / impact-sounds/impactGeneric_light_000.mp3
+- 찰싹 / OpenGameArt / opengameart/slap-1.mp3
+- 짝 / OpenGameArt / opengameart/clap-2.mp3
+- 팡 / OpenGameArt / opengameart/pop-1.mp3
+- 철퍽 / OpenGameArt / opengameart/splash-2.mp3
+- 첨벙 / OpenGameArt / opengameart/splash-5.mp3
+- 촤아 / OpenGameArt / opengameart/splash-3.mp3
+- 책장 / Kenney / rpg-audio/bookFlip2.mp3
+- 책장2 / Kenney / rpg-audio/bookFlip3.mp3
+- 책펴기 / Kenney / rpg-audio/bookOpen.mp3
+- 책덮기 / Kenney / rpg-audio/bookClose.mp3
+- 책쿵 / Kenney / rpg-audio/bookPlace1.mp3
+- 번쩍 / OpenGameArt / opengameart/whip-1.mp3
+- 사각 / Ben Burnes / audio/167-pencil-write.wav (bb - Books, Paper, Writing (Jan 2021)/Thicc Tip Lines 1.wav)
+- 옷 / Kenney / rpg-audio/cloth4.mp3
+- 발 / Kenney / impact-sounds/footstep_concrete_000.mp3
+- 착지 / Kenney / impact-sounds/impactSoft_heavy_000.mp3

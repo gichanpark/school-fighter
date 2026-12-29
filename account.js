@@ -1,0 +1,35 @@
+/* ============================================================
+   계정과 캐릭터 저장(Supabase). 규칙은 데이터베이스에서 막음(supabase/1_accounts.sql). 여기는 부르기만 함.
+   아래 키는 공개용(publishable)이라 게임에 들어가도 됨. 비밀 키는 어디에도 넣지 말 것
+   ============================================================ */
+(function (g) {
+'use strict';
+const URL = 'https://ubnfeuwzudjjcpzpicwg.supabase.co', KEY = 'sb_publishable_4Q1YrrbbiPTvsNW7tNlGfA_coCgFIyw';
+const SAY = { username: '아이디는 영어 소문자, 숫자, _로 3~16글자야', password: '비밀번호는 6글자부터야', taken: '이미 있는 아이디야', busy: '지금 여기서 가입이 너무 많아. 조금 있다 다시 해 줘', login: '아이디나 비밀번호가 틀렸어', net: '서버에 연결을 못 했어. 인터넷을 봐 줘', server: '서버에서 문제가 났어. 다시 해 줘', locked: '캐릭터는 한 번 정하면 못 바꿔', has: '이 계정엔 이미 캐릭터가 있어', name: '이름은 한글, 영어, 숫자로 1~6글자야' };
+const bad = (k, detail) => Object.assign(new Error(SAY[k] || SAY.server), { code: k, detail });
+/* 고칠 수 없는 모습(look)과 옷(wear)은 칸이 따로라서, 나중에 옷만 풀어 줄 수 있음 */
+const split = l => { const { wear, ...look } = l; return { look, wear }; }, join = r => r && { name: r.name, look: { ...r.look, wear: r.wear }, weapon: r.weapon };
+function fail(e) { const m = String(e?.message || ''); if (e?.name === 'AuthRetryableFetchError' || /fetch|network|load failed/i.test(m)) return bad('net', m); if (/look_locked/.test(m) || e?.code === '42501') return bad('locked', m); if (e?.code === '23505') return bad('has', m); if (e?.code === '23514') return bad('name', m); return bad('server', m); }
+
+class Account {
+  constructor() { this.sb = g.supabase.createClient(URL, KEY, { auth: { storageKey: 'yi-fighter-auth', persistSession: true, autoRefreshToken: true, detectSessionInUrl: false } }); this.busy = Promise.resolve(); }
+  /* 전에 로그인했으면 그대로 이어서 */
+  async resume() { const { data } = await this.sb.auth.getSession(); return this.#in(data?.session?.user); }
+  #in(u) { this.uid = u?.id || null; this.username = u?.app_metadata?.username || ''; return !!u; }
+  async signup(username, password) {
+    username = username.trim().toLowerCase(); if (!/^[a-z0-9_]{3,16}$/.test(username)) throw bad('username'); if (password.length < 6) throw bad('password');
+    let r; try { r = await fetch(URL + '/functions/v1/signup', { method: 'POST', headers: { apikey: KEY, 'Content-Type': 'application/json' }, body: JSON.stringify({ username, password }) }); } catch (e) { throw bad('net', e.message); }
+    if (!r.ok) { const j = await r.json().catch(() => ({})); throw bad(j.error || 'server', r.status); } return this.login(username, password);
+  }
+  async login(username, password) { const { data, error } = await this.sb.auth.signInWithPassword({ email: username.trim().toLowerCase() + '@school-fighter.invalid', password }); if (error) throw /invalid_credentials|Invalid login/i.test((error.code || '') + error.message) || error.status === 400 ? bad('login', error.message) : fail(error); this.#in(data.user); }
+  async logout() { await this.sb.auth.signOut({ scope: 'local' }).catch(() => {}); this.#in(null); }
+  /* 내 캐릭터. 아직 없으면 null */
+  async character() { const { data, error } = await this.sb.from('characters').select('name,look,wear,weapon').maybeSingle(); if (error) throw fail(error); return join(data); }
+  async create(name, look, weapon) { const s = split(look), { data, error } = await this.sb.from('characters').insert({ name, look: s.look, wear: s.wear, weapon }).select('name,look,wear,weapon').single(); if (error) throw fail(error); return join(data); }
+  /* 빨리 여러 번 바꿔도 차례대로 저장 */
+  setWeapon(weapon) { return this.busy = this.busy.catch(() => {}).then(async () => { const { data, error } = await this.sb.from('characters').update({ weapon }).eq('user_id', this.uid).select('weapon'); if (error) throw fail(error); if (!data?.length) throw bad('server', 'no row'); }); }
+  /* 싸울 상대의 캐릭터. 상대 기기 말이 아니라 저장된 모습을 믿음 */
+  async fighter(uid) { const { data, error } = await this.sb.rpc('get_fighter', { p_user: uid }); if (error) throw fail(error); return join(data?.[0]); }
+}
+g.Account = Account;
+})(window);
