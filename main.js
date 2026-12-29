@@ -3,7 +3,7 @@
    ============================================================ */
 {
 const $ = i => document.getElementById(i), F = window.CF, B = window.BAL, S = window.SIM, V = window.VIEW, M = window.Menus, Loading = M.Loading, K = S.KEY, ST = S.ST;
-const VERSION = 7, STEP = 1000 / 60;
+const VERSION = 8, STEP = 1000 / 60;
 const WC = { 기본: '', 하양: '#eef0f5', 검정: '#3a3f4e', 빨강: '#b83a30', 초록: '#2f7a4d', 노랑: '#e0ae34', 하늘: '#6f9fd8' };
 const DEF = { hair: '단정한', face: '기본', eyes: '기본', brows: '일자', mouth: '다문', glasses: '없음', acc: '없음', skin: '보통', hairColor: '검정', wear: '교복', wearColor: '', build: '보통', headSize: '보통' };
 const GEAR = Object.keys(B.MOVES), LATER = B.LATER /* 시작 코인으로는 못 사는 상점 무기 */, WEARS = Object.keys(B.WEAR);
@@ -86,6 +86,7 @@ let G = null; /* { play, fight, bot, me, kits, online, acc } */
 function startFight({ kits, me, online = false, no = 1, bot = null, match = null }) {
   stopFight(); letGo(); tapped = 0; Loading.show('싸움 준비!', kits.map((k, i) => ({ img: V.thumb(k.look, 'gun', k.weapon), name: k.name || (i === me ? '나' : online ? '상대' : '연습 상대') }))); const kit = kits.map(k => ({ weapon: k.weapon, wear: k.wear })); const play = new Netplay({ kit, me, no, send: b => online ? room?.net.bytes(b) : true });
   G = { play, me, kits, online, match, bot, acc: 0, fight: new V.Fight(kits, me), lag: [1, 1], done: false, still: 0 }; $('end').hidden = true; $('call').textContent = ''; $('nums').textContent = ''; $('wait').hidden = true; show('fight'); $('endM').textContent = '';
+  if (online && room) { room.net.score?.(); const l = room.early; room.early = []; for (const b of l) if (b[1] === play.no) play.recv(b); }
   kits.forEach((k, i) => { const e = $('b' + i); e.classList.toggle('mine', i === me); e.querySelector('.nm').textContent = nameOf(i); }); const w = F.WEAPONS[kits[me].weapon].skills; $('kA').firstElementChild.textContent = '공격'; $('kG').firstElementChild.textContent = B.WEAR[kits[me].wear].guard; G.skill = [w.기술1, w.기술2]; hudCache = {}; try { navigator.wakeLock?.request('screen').then(l => G ? G.lock = l : l.release()).catch(() => {}); } catch {} Loading.hide(1200); /* 시작 신호(2.2초) 전에 걷힘. 뒤에서는 그대로 돌아감 */
 }
 const nameOf = i => G.kits[i].name || (G.online ? (i === G.me ? '나' : '상대') : i === G.me ? '나' : '연습 상대');
@@ -101,11 +102,13 @@ function hud(s, out, dt) {
   if (s.ph === 0) c = pt < B.RULE.readyTime - .55 ? `${s.round}판` : '시작!'; else if (ult >= 0) c = F.WEAPONS[s.kit[ult].weapon].skills.필살기; else if (s.ph === 2) c = s.last === 2 ? '둘 다 쓰러짐' : pt < 1 ? 'K.O.' : `${nameOf(s.last)} 승`; put('cl', c, v => $('call').textContent = v);
   /* 버튼: 이름, 남은 시간(숫자) */
   const dir = (sample.last & (K.L | K.R | K.D | K.U)) ? 1 : 0; put('sk', dir, v => $('kS').firstElementChild.textContent = G.skill[v]); const cd = (id, f, ready) => put(id, f > 0 ? (f / 60).toFixed(1) : ready, v => { const e = $(id); e.lastElementChild.textContent = v; e.classList.toggle('off', f > 0); }); cd('kS', dir ? p.c2 : p.c1, dir ? '방향+기술' : '기술'); { const st = p.st, esc = S.escape(s, G.me), hurt = st === ST.맞음 || st === ST.어질 || st === ST.넘어짐; cd('kG', hurt ? (esc ? 0 : p.ce) : p.cg, esc ? '지금!' : '방어'); put('kgr', esc, v => $('kG').classList.toggle('ready', v)); } put('kx', Math.floor(p.g), v => { $('kX').lastElementChild.textContent = v >= 100 ? '지금!' : v + '%'; $('kX').classList.toggle('off', v < 100); $('kX').classList.toggle('ready', v >= 100); });
-  if (G.online) { const t = G.play.stat, a = Math.round(t.rtt); put('pg', a + ':' + (performance.now() / 500 | 0), () => $('ping').textContent = a ? `딜레이 ${a}ms ${grade(a)} · ${room?.net.place || '포톤'} 서버 ${room?.net.rtt || '-'}ms` : '딜레이 재는 중'); } else put('pg', 'solo', () => $('ping').textContent = '혼자 연습 (딜레이 없음)');
+  if (G.online) { const t = G.play.stat, a = Math.round(t.rtt); put('pg', a + ':' + (performance.now() / 500 | 0), () => $('ping').textContent = a ? `딜레이 ${a}ms ${grade(a)} · ${room?.net.direct ? '패드끼리 바로' : (room?.net.place || '포톤') + ' 서버 거쳐서'}` : '딜레이 재는 중'); } else put('pg', 'solo', () => $('ping').textContent = '혼자 연습 (딜레이 없음)');
 }
+/* 이번 싸움의 신호가 어느 길로 왔는지 */
+const road = () => { const n = room?.net, p = Math.round((n?.share || 0) * 100), at = (n?.place || '포톤') + ' 서버 거쳐서'; return '연결: ' + (p > 95 ? '패드끼리 바로' : p < 5 ? at : `패드끼리 바로 ${p}%, 나머지는 ${at}`); };
 const grade = a => a <= 80 ? '◎ 좋음' : a <= 150 ? '○ 할 만함' : '△ 느림';
 function finish(s) {
-  G.done = true; const win = s.over === G.me; $('endT').textContent = win ? '이겼다!' : '졌다'; const m = G.play.summary(); $('endN').textContent = `${s.p[0].win} 대 ${s.p[1].win}` + (G.online ? `\n상대까지 왕복 딜레이: 보통 ${m.mid}ms, 느릴 때 ${m.worst}ms, 최고 ${m.max}ms\n멈춰서 기다린 시간: ${(m.stallMs / 1000).toFixed(1)}초 (${m.stalls}번)` + (m.desync ? `\n화면이 어긋나서 다시 맞춘 횟수: ${m.desync}` : '') : ''); $('again').disabled = false; $('again').textContent = '다시 하기'; $('end').hidden = false;
+  G.done = true; const win = s.over === G.me; $('endT').textContent = win ? '이겼다!' : '졌다'; const m = G.play.summary(); $('endN').textContent = `${s.p[0].win} 대 ${s.p[1].win}` + (G.online ? `\n${road()}\n상대까지 왕복 딜레이: 보통 ${m.mid}ms, 느릴 때 ${m.worst}ms, 최고 ${m.max}ms\n멈춰서 기다린 시간: ${(m.stallMs / 1000).toFixed(1)}초 (${m.stalls}번)` + (m.desync ? `\n화면이 어긋나서 다시 맞춘 횟수: ${m.desync}` : '') : ''); $('again').disabled = false; $('again').textContent = '다시 하기'; $('end').hidden = false;
   $('endC').hidden = !G.online; if (G.online) settle(G.match, G.kits[s.over].uid);
 }
 /* 결과를 서버에 보내고, 상대 결과도 오면 코인을 받음. 화면을 나가도 끝까지 해 봄 */
@@ -130,15 +133,15 @@ const clamp01 = v => v < 0 ? 0 : v > 1 ? 1 : v;
 
 /* ---------- 방 ---------- */
 let room = null; /* { net, code, host, op, ready, no } */
-const roomMsg = t => $('roomMsg').textContent = t; const Transport = () => window.TRANSPORT || window.PhotonTransport;
+const roomMsg = t => $('roomMsg').textContent = t; const Transport = () => window.DuoTransport || window.TRANSPORT || window.PhotonTransport;
 function roomScreen() { $('roomPick').hidden = !!room?.code; $('roomWait').hidden = !(room?.code && room.host && !room.op); $('codeBig').textContent = room?.code || ''; for (const b of ['mkRoom', 'joinRoom']) $(b).disabled = false; show('room'); }
 function dropRoom() { const r = room; room = null; r?.net?.close(); goButtons(); }
 function over(why) { Loading.hide(0); stopFight(); dropRoom(); roomScreen(); roomMsg(why); }
 async function openRoom(host, code) {
   if (GUEST) return roomMsg('이 페이지에서는 포톤 연결이 막혀 있어. 여기선 혼자 연습만 돼.');
-  await acct.busy.catch(() => {}); for (const b of ['mkRoom', 'joinRoom']) $(b).disabled = true; roomMsg(''); Loading.show(host ? '방 만드는 중' : '방에 들어가는 중'); const r = { host, op: null, ready: true, no: 0 }; let mine = true; const live = () => mine && (room === r || !r.net);
+  await acct.busy.catch(() => {}); for (const b of ['mkRoom', 'joinRoom']) $(b).disabled = true; roomMsg(''); Loading.show(host ? '방 만드는 중' : '방에 들어가는 중'); const r = { host, op: null, ready: true, no: 0, early: [] }; let mine = true; const live = () => mine && (room === r || !r.net);
   try {
-    r.net = await Transport().open({ joined: () => { if (room === r) hello(); }, left: () => { if (room === r) { if (G?.done || !G) { r.op = null; } if (host && !G) { roomScreen(); roomMsg('친구가 나갔어. 방은 그대로 있어.'); } else over('상대가 나갔어'); } }, closed: m => { if (room === r) over(m); }, message: m => { if (room === r) onMessage(m); }, bytes: b => { if (room === r && G?.online) G.play.recv(b); } });
+    r.net = await Transport().open({ joined: () => { if (room === r) hello(); }, left: () => { if (room === r) { if (G?.done || !G) { r.op = null; } if (host && !G) { roomScreen(); roomMsg('친구가 나갔어. 방은 그대로 있어.'); } else over('상대가 나갔어'); } }, closed: m => { if (room === r) over(m); }, message: m => { if (room === r) onMessage(m); }, bytes: b => { if (room !== r) return; if (G?.online && b[1] === G.play.no) G.play.recv(b); else if (((b[1] - r.no) & 255) - 1 < 8 && b[1] !== (r.no & 255) && r.early.length < 900) r.early.push(b); /* 직접 온 신호는 '시작' 말보다 먼저 올 수 있어서, 다음 싸움 것이면 들고 있음 */ } });
     if (screen !== 'room') { r.net.close(); return; } room = r; r.code = host ? await r.net.create() : (await r.net.join(code), code); if (room !== r) { r.net.close(); return; } roomMsg(host ? '' : '들어왔어. 상대를 기다리는 중'); roomScreen(); hello();
   } catch (e) { console.warn('방 열기 실패', e.code, e.detail); mine = false; if (room === r) room = null; r.net?.close(); if (screen === 'room') { roomScreen(); roomMsg(`${e.message}. 다시 눌러 봐. (${e.code || '오류'})`); } }
   finally { if (!(G && !G.done)) Loading.hide(); }
