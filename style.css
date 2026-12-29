@@ -73,7 +73,7 @@ h1 small{font-size:15px;font-family:var(--sm);background:var(--ink);color:#fff;b
 #winC input[type=checkbox]{width:22px;height:22px;min-height:0;accent-color:var(--y)}
 .picks{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.picks label{display:flex;gap:6px;align-items:center;background:#1a1836;border:2px solid #111;padding:6px 8px;min-height:40px}
 .tw{overflow-x:auto;margin-top:8px}.tw table{border-collapse:collapse;width:100%;background:#272547;color:#fff;font-size:15px}.tw th,.tw td{border:2px solid #111;padding:6px 8px;text-align:left;vertical-align:middle}.tw th{color:var(--y);font-weight:400;white-space:nowrap}
-.tw .ops{display:flex;flex-wrap:wrap;gap:6px}.tw .ops button{min-height:40px;padding:0 6px;font-size:15px;border-image-source:url(lib/ui/btn-gray.png);color:var(--ink)}.tw .ops button.dg{border-image-source:url(lib/ui/btn-red.png);color:#fff}
+.tw td.ops{border:0;border-top:2px solid #111;display:flex;flex-wrap:wrap;gap:6px}.tw .ops button{min-height:40px;padding:0 6px;font-size:15px;color:var(--ink);border:6px solid transparent;border-image:url(lib/ui/btn-gray.png) 2 2 3 2 fill/6px 6px 9px;image-rendering:pixelated}.tw .ops button.dg{border-image-source:url(lib/ui/btn-red.png);color:#fff}
 .lnk{color:#a9c8ff;text-decoration:underline;min-height:40px;padding:0}.adm,.bn{font-style:normal;padding:1px 5px;background:var(--y);color:var(--ink)}.bn{background:#fff}
 .tool.new{background:var(--y);color:var(--ink);outline:3px solid var(--ink);outline-offset:-3px}
 /* 로딩창 */
