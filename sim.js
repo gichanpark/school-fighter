@@ -10,10 +10,11 @@ const KEY = { L: 1, R: 2, U: 4, D: 8, A: 16, S: 32, G: 64, X: 128 };
 const ST = { 준비: 0, 걷기: 1, 점프: 2, 공격: 3, 방어: 4, 맞음: 5, 넘어짐: 6, 어질: 7, 끝: 8, 이김: 9 };
 const MV = ['기본', '기술1', '기술2', '필살기'];
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v, fr = s => Math.round(s * FPS);
-const FIELDS = ['x', 'y', 'vx', 'vy', 'dir', 'hp', 'g', 'st', 't', 'len', 'mv', 'mask', 'con', 'sc', 'ms', 'inv', 'c1', 'c2', 'cg', 'combo', 'buf', 'bt', 'jb', 'pi', 'dn', 'air', 'win', 'seq', 'dm', 'dk', 'gx', 'ce', 'pr'];
-/* 남는 물건 칸: 사람마다 2개(바닥, 나머지). k 종류(0 없음), t 생긴 뒤 시간, d 앞쪽 방향, n 맞힌 횟수나 벽에 튕긴 횟수, hc 다시 맞을 때까지, e 일이 생긴 횟수(소리용), w 벽에 튕긴 횟수 */
-const KIND = ['', ...Object.keys(OBJ)], OF = ['k', 't', 'x', 'y', 'vx', 'vy', 'd', 'n', 'hc', 'e', 'w'];
+const FIELDS = ['x', 'y', 'vx', 'vy', 'dir', 'hp', 'g', 'st', 't', 'len', 'mv', 'mask', 'con', 'sc', 'ms', 'inv', 'c1', 'c2', 'cg', 'combo', 'buf', 'bt', 'jb', 'pi', 'dn', 'air', 'win', 'seq', 'dm', 'dk', 'gx', 'ce', 'pr', 'hl'];
+/* 남는 물건 칸: 0~3은 사람마다 2개(바닥, 나머지), 4와 5는 사람마다 되튕긴 것. k 종류(0 없음), t 생긴 뒤 시간, d 앞쪽 방향, n 맞힌 횟수나 벽에 튕긴 횟수, hc 다시 맞을 때까지, e 일이 생긴 횟수(소리용), w 벽에 튕긴 횟수, m 되튕긴 것의 피해 */
+const KIND = ['', ...Object.keys(OBJ)], OF = ['k', 't', 'x', 'y', 'vx', 'vy', 'd', 'n', 'hc', 'e', 'w', 'm'];
 const blank = () => { const o = {}; for (const k of OF) o[k] = 0; return o; };
+const OWN = j => j < 4 ? j >> 1 : j - 4; /* 물건 칸의 주인 */
 const TOP = ['f', 'ph', 'pt', 'round', 'hs', 'fz', 'fw', 'last', 'over'];
 
 /* 동작이 앞으로 가는 거리. weapons3d.js의 slide와 같은 식 */
@@ -25,7 +26,7 @@ const TRACK = (w, m) => g.SIM_TRACKS?.[w]?.[m];
 
 function fighter(i) { const o = {}; for (const k of FIELDS) o[k] = 0; o.dir = i ? -1 : 1; o.x = (i ? 1 : -1) * R.startGap; o.sc = 1; o.ms = 1; return o; }
 function create(kit) {
-  const s = { kit: kit.map(k => ({ weapon: MOVES[k.weapon] ? k.weapon : '교과서', wear: WEAR[k.wear] ? k.wear : '교복' })), p: [fighter(0), fighter(1)], o: [blank(), blank(), blank(), blank()] };
+  const s = { kit: kit.map(k => ({ weapon: MOVES[k.weapon] ? k.weapon : '교과서', wear: WEAR[k.wear] ? k.wear : '교복' })), p: [fighter(0), fighter(1)], o: Array.from({ length: 6 }, blank) };
   for (const k of TOP) s[k] = 0; s.round = 1; s.last = -1; s.over = -1; s.p.forEach((p, i) => p.hp = WEAR[s.kit[i].wear].hp); return s;
 }
 const clone = s => ({ ...s, p: [{ ...s.p[0] }, { ...s.p[1] }], o: s.o.map(o => ({ ...o })) });
@@ -52,22 +53,34 @@ function begin(s, i, mv) {
   if (mv === 3) { p.g = 0; s.fz = fr(m.freeze); s.fw = 1 - i; p.inv = Math.max(p.inv, s.fz + 4); }
 }
 
+/* 지금 방어가 맞는 도중에 쓴 것인지 */
+const escaped = (v, G) => v.ce > fr(ESCAPE.cool - G.len);
+function bounce(s, i, dmg) { const p = s.p[i], o = s.o[4 + i] = blank(), d = s.p[1 - i].x >= p.x ? 1 : -1; o.k = KIND.indexOf('되돌림'); o.d = d; o.x = p.x + d * 1.2; o.y = OBJ.되돌림.y; o.vx = d * OBJ.되돌림.v; o.m = Math.round(dmg * 10) / 10; p.con = 1; p.dir = d; p.g = Math.min(R.gaugeMax, p.g + 5); s.hs = Math.max(s.hs, 5); }
+
 /* 맞음 처리. a = 때린 쪽 번호. o = 몸이 아니라 남긴 물건으로 맞힌 것이면 그 물건, od = 밀리는 방향 */
 function strike(s, a, h, o, od) {
   const p = s.p[a], v = s.p[1 - a], safe = v.inv > 0 || v.st === ST.넘어짐 || v.st === ST.끝 || (v.dn && v.combo > R.comboDown && (o || !p.con)); if (safe) return 0;
-  let cut = 1, armor = false;
+  let cut = WEAR[s.kit[a].wear].pow || 1, armor = false;
   const pa = v.st === ST.공격 && MOVES[s.kit[1 - a].weapon][MV[v.mv]].parry;
   if (pa && !v.pr && v.t >= fr(pa.on[0]) && v.t < fr(pa.on[1])) { v.pr = 1; v.t = fr(pa.go); v.inv = Math.max(v.inv, 20); v.g = Math.min(R.gaugeMax, v.g + 10); s.hs = Math.max(s.hs, 9); if (p.x !== v.x) v.dir = p.x > v.x ? 1 : -1; return 2; }
+  /* 우산처럼 펴서 막으며 나가는 동작: 앞에서 오는 것만 줄여 받고 안 밀림 */
+  const sh = v.st === ST.공격 && MOVES[s.kit[1 - a].weapon][MV[v.mv]].shield;
+  if (sh && v.t >= fr(sh.on[0]) && v.t < fr(sh.on[1]) && (sh.all || ((o ? o.x : p.x) - v.x) * v.dir > 0)) { cut *= sh.cut; armor = true; }
   if (v.st === ST.방어) {
     const G = GUARD[WEAR[s.kit[1 - a].wear].guard], on = v.t >= fr(G.on[0]) && v.t < fr(G.on[1]);
-    if (on && G.dist) return 0;
+    if (on && (G.dist || G.warp)) return 0;
+    if (on && G.bounce && (o ? !OBJ[KIND[o.k]].fuse && OBJ[KIND[o.k]].slot : h.fly)) { bounce(s, 1 - a, h.dmg * G.bounce); if (o) o.k = 0; return 2; } /* 되튕기기 */
+    if (on && G.toss) { /* 메치기: 붙잡아 등 뒤로 넘김. 멀면 막기만 함 */
+      v.con = 1; v.inv = Math.max(v.inv, 22); v.g = Math.min(R.gaugeMax, v.g + 10); s.hs = Math.max(s.hs, 9);
+      if (Math.abs(v.x - p.x) < G.reach && p.y < 1.6 && p.inv <= 0) { if (p.x !== v.x) v.dir = p.x > v.x ? 1 : -1; const esc = escaped(v, G); land(s, 1 - a, esc ? { stun: .3, kx: 9, ky: 0 } : { stun: .7, kx: -9, ky: 12, down: 1 }, esc ? G.toss * ESCAPE.hit : G.toss, 9); } return 2;
+    }
     if (on && G.dmg) { /* 반격 */
       v.con = 1; v.inv = Math.max(v.inv, 22); v.g = Math.min(R.gaugeMax, v.g + 10); s.hs = Math.max(s.hs, 9);
-      const d = (v.x - p.x) * p.dir; if (d < 4.6 && p.inv <= 0) { v.dir = p.x > v.x ? 1 : -1; const esc = v.ce > fr(ESCAPE.cool - G.len); land(s, 1 - a, { dmg: G.dmg, stun: esc ? .3 : G.stun, kx: G.kx, ky: esc ? 0 : G.ky }, esc ? G.dmg * ESCAPE.hit : G.dmg, 4); } return 2;
+      const d = (v.x - p.x) * p.dir; if (d < 4.6 && p.inv <= 0) { v.dir = p.x > v.x ? 1 : -1; const esc = escaped(v, G); land(s, 1 - a, { dmg: G.dmg, stun: esc ? .3 : G.stun, kx: G.kx, ky: esc ? 0 : G.ky }, esc ? G.dmg * ESCAPE.hit : G.dmg, 4); } return 2;
     }
-    if (on && G.cut) { cut = G.cut; armor = true; }
+    if (on && G.cut) { cut *= G.cut; armor = true; }
   }
-  if (o) { let k = 1; for (let i = 0; i < v.combo; i++) k *= R.comboCut; v.combo++; land(s, a, h, h.dmg * Math.max(R.comboMin, k) * cut, armor ? 2 : 5, armor, od); return 1; }
+  if (o) { let k = 1; for (let i = 0; i < v.combo; i++) k *= R.comboCut; v.combo++; land(s, a, h, h.dmg * Math.max(R.comboMin, k) * cut, armor ? 2 : o.m ? 10 : 5, armor, od); return 1; }
   if (!p.con) { let k = 1; for (let i = 0; i < v.combo; i++) k *= R.comboCut; p.sc = Math.max(R.comboMin, k); v.combo++; }
   if (h.far) { const [n, f, m] = h.far, d = Math.abs(v.x - p.x); cut *= d <= n ? 1 : d >= f ? m : 1 - (1 - m) * (d - n) / (f - n); }
   p.con = 1; land(s, a, h, h.dmg * p.sc * cut, armor ? 2 : h.dizzy ? 3 : 1, armor); return 1;
@@ -104,8 +117,8 @@ const feet = p => !p.air && p.inv <= 0 && (free(p) || (p.st === ST.공격 && p.m
 const stuck = (s, i) => { const o = s.o[(1 - i) * 2], p = s.p[i]; return KIND[o.k] === '거품' && !p.air && Math.abs(p.x - o.x) < OBJ.거품.r + .1; };
 function put(s, i, m) { const p = s.p[i], B = OBJ[m.k], o = s.o[i * 2 + B.slot] = blank(); o.k = KIND.indexOf(m.k); o.d = p.dir; o.x = p.x + p.dir * m.x; if (!m.vx) o.x = clamp(o.x, -R.stage, R.stage); o.y = m.y || 0; o.vx = (m.vx || 0) * p.dir; o.vy = m.vy || 0; }
 function things(s) {
-  for (let j = 0; j < 4; j++) {
-    const o = s.o[j]; if (!o.k) continue; const a = j >> 1, p = s.p[a], v = s.p[1 - a], K = KIND[o.k], B = OBJ[K], on = s.ph === 1; o.t++; if (o.hc > 0) o.hc--;
+  for (let j = 0; j < 6; j++) {
+    const o = s.o[j]; if (!o.k) continue; const a = OWN(j), p = s.p[a], v = s.p[1 - a], K = KIND[o.k], B = OBJ[K], on = s.ph === 1; o.t++; if (o.hc > 0) o.hc--;
     if (o.t >= fr(B.life)) { o.k = 0; continue; }
     const near = Math.abs(v.x - o.x) < B.r + .1;
     if (K === '국') { if (on && near && o.t > 6 && feet(v)) { v.combo++; land(s, a, { stun: .3, kx: 3, ky: 6, down: 1 }, B.dmg, 6, false, v.dir); o.k = 0; } }
@@ -114,8 +127,8 @@ function things(s) {
     else {
       o.x += o.vx * DT;
       if (K === '공') { o.vy -= B.g * DT; o.y += o.vy * DT; if (o.y < B.r) { o.y = B.r; o.vy = B.up; o.e++; } if (Math.abs(o.x) > B.wall) { o.x = o.x > 0 ? B.wall : -B.wall; o.vx = -o.vx; o.w++; o.e++; o.hc = 0; if (o.w > 2) { o.k = 0; continue; } } if (o.w && free(p) && Math.abs(o.x - p.x) < .9) { o.k = 0; continue; } }
-      const h = B.hit, y0 = h.y ? h.y[0] : o.y - B.r, y1 = h.y ? h.y[1] : o.y + B.r;
-      if (on && !o.hc && o.n < (B.max || 1) && Math.abs(v.x - o.x) < B.r + R.body && v.y + R.tall > y0 && v.y < y1 && strike(s, a, h, o, o.vx > 0 ? 1 : -1)) { o.n++; o.hc = fr(B.again || 0); if (K === '음표') o.k = 0; }
+      const h = o.m ? { ...B.hit, dmg: o.m } : B.hit, y0 = h.y ? h.y[0] : o.y - B.r, y1 = h.y ? h.y[1] : o.y + B.r;
+      if (on && !o.hc && o.n < (B.max || 1) && Math.abs(v.x - o.x) < B.r + R.body && v.y + R.tall > y0 && v.y < y1 && strike(s, a, h, o, o.vx > 0 ? 1 : -1)) { o.n++; o.hc = fr(B.again || 0); if (K !== '공') o.k = 0; }
     }
   }
 }
@@ -157,7 +170,12 @@ function move(s, i) {
     if (!p.air && p.t > fr(R.stepTime)) p.vx = 0;
     if (p.t >= p.len && !p.air) set(p, ST.준비);
   } else if (p.st === ST.방어) {
-    const G = GUARD[W.guard]; if (G.dist) { const n = fr(G.on[1]); p.vx = p.t <= n ? p.gx * G.dist / n * FPS : 0; } if (p.t >= p.len) { set(p, ST.준비); p.vx = 0; p.combo = 0; }
+    const G = GUARD[W.guard]; if (G.dist) { const n = fr(G.on[1]); p.vx = p.t <= n ? p.gx * G.dist / n * FPS : 0; }
+    if (G.warp && p.t === fr(G.on[1])) { /* 숨기: 가까우면 상대 뒤, 멀거나 뒤가 벽이면 앞 */
+      const q = s.p[1 - i], d = q.x > p.x || (q.x === p.x && p.dir > 0) ? 1 : -1, b = q.x + d * G.warp; p.x = Math.abs(q.x - p.x) > G.near ? p.x + d * 3 : Math.abs(b) > R.stage ? q.x - d * G.warp : b; if (p.x !== q.x) p.dir = q.x > p.x ? 1 : -1;
+    }
+    if (G.heal && p.t === fr(G.at) && !escaped(p, G) && s.ph === 1) { const h = Math.min(G.heal, G.most - p.hl, W.hp - p.hp); if (h > 0) { p.hl += h; p.hp = Math.round((p.hp + h) * 10) / 10; p.hl = Math.round(p.hl * 10) / 10; } } /* 회복: 한 판에 채울 수 있는 양이 정해져 있고, 맞는 도중에 쓴 것으로는 못 채움 */
+    if (p.t >= p.len) { set(p, ST.준비); p.vx = 0; p.combo = 0; }
   } else if (p.st === ST.맞음 || p.st === ST.어질) {
     if (!p.air) p.vx *= .87; if (p.t >= p.len && !p.air) { if (p.dn) set(p, ST.넘어짐, fr(R.downTime)); else { set(p, ST.준비); p.combo = 0; } p.dn = 0; p.vx = 0; }
   } else if (p.st === ST.넘어짐) { p.vx = 0; if (p.t >= p.len) { set(p, ST.준비); p.inv = fr(R.wakeSafe); p.combo = 0; } } else if (p.st === ST.끝 && !p.air) p.vx *= .85;
@@ -165,7 +183,7 @@ function move(s, i) {
   p.x += p.vx * DT;
 }
 function space(s) {
-  const [a, b] = s.p, S = R.stage, pass = [0, 1].some(i => s.p[i].st === ST.공격 && MOVES[s.kit[i].weapon][MV[s.p[i].mv]].chase) || s.p.some(p => p.st === ST.넘어짐 || p.st === ST.끝), roll = s.p.some((p, i) => p.st === ST.방어 && WEAR[s.kit[i].wear].guard === '구르기');
+  const [a, b] = s.p, S = R.stage, pass = [0, 1].some(i => s.p[i].st === ST.공격 && MOVES[s.kit[i].weapon][MV[s.p[i].mv]].chase) || s.p.some(p => p.st === ST.넘어짐 || p.st === ST.끝 || (p.dk === 9 && p.air && p.st === ST.맞음)), roll = s.p.some((p, i) => p.st === ST.방어 && WEAR[s.kit[i].wear].guard === '구르기');
   const wall = () => { a.x = clamp(a.x, -S, S); b.x = clamp(b.x, -S, S); }; wall();
   const gap = b.x - a.x, w = Math.abs(gap), sg = gap === 0 ? 1 : gap > 0 ? 1 : -1;
   if (w > R.maxGap) { const e = (w - R.maxGap) / 2 * sg; a.x += e; b.x -= e; }
@@ -193,5 +211,5 @@ function step(s, i0, i1) {
   }
   return s;
 }
-g.SIM = { KIND, stuck, escape, create, step, clone, hash, KEY, ST, MV, FPS, slide, TRACK, fr };
+g.SIM = { KIND, OWN, stuck, escape, create, step, clone, hash, KEY, ST, MV, FPS, slide, TRACK, fr };
 })(typeof globalThis !== 'undefined' ? globalThis : window);

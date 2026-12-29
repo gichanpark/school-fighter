@@ -68,3 +68,15 @@ https://creativecommons.org/publicdomain/zero/1.0/
 - 호루라기 / Versilian Studios / vcsl/Ball Whistle/Main_BallWhistle_Short-001.wav
 - 미끌 / Ben Burnes / audio/092-slide-whistle.wav
 - 삐, 삐리리, 삑, 합주 / Versilian Studios / VCSL Baroque Soprano Recorder, Baroque Alto Recorder의 음을 이어 붙임. 가락은 이 게임용으로 새로 지은 것이고 실제 노래가 아님. 삑은 녹음한 음의 높이를 휘게 한 것
+- 펄럭 / OpenGameArt / opengameart/wing_flap-2.mp3
+- 걸쇠 / Kenney / rpg-audio/metalLatch.mp3
+- 지퍼 / Ben Burnes / audio/169-zipper.wav
+- 가방 / Kenney / rpg-audio/dropLeather.mp3
+- 책더미 / Kenney / rpg-audio/bookPlace2.mp3
+- 또각 / OpenGameArt / opengameart/twig_snap-1.mp3
+- 푸슉 / OpenGameArt / opengameart/spray-1.mp3
+- 쓱싹 / OpenGameArt / opengameart/leaves-1.mp3
+- 쓱싹2 / OpenGameArt / opengameart/leaves-3.mp3
+- 돌풍 / Ben Burnes / audio/007-whoosh-slow.wav
+- 꿀꺽 / OpenGameArt / opengameart/drink-3.mp3
+- 띠용 / OpenGameArt / opengameart/spring-4.mp3
