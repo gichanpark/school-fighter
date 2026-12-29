@@ -8,8 +8,12 @@ https://creativecommons.org/publicdomain/zero/1.0/
 - game-sound-effects 0.2.6: Kenney와 OpenGameArt 소리. 소리는 CC0라고 적혀 있음
 - media-cut-workbench-sounds-sfx 0.1.0: Ben Burnes 소리. CC0라고 적혀 있음
 
+- VCSL(Versilian Community Sample Library, github.com/sgossner/VCSL, 2026-12-30): 진짜 악기를 녹음한 소리. CC0라고 적혀 있음
+
 만든 사람
 - Kenney (kenney.nl): Impact Sounds, RPG Audio
+- Versilian Studios (versilian-studios.com): 리코더(소프라노, 알토), 호루라기
+- Freesound(FSD50K 자료): CC0로 표시된 것만 모았다고 적혀 있음. 모음에 파일별 작가 이름이 안 들어 있어서 작가는 확인 못 함
 - Ben Burnes: Organic Wooshes, Books Paper Writing. 받은 모음에 실제 녹음이라고 적혀 있음
 - OpenGameArt (opengameart.org): 모음에 파일별 작가 이름이 안 들어 있어서 작가는 확인 못 함
 
@@ -49,3 +53,18 @@ https://creativecommons.org/publicdomain/zero/1.0/
 - 옷 / Kenney / rpg-audio/cloth4.mp3
 - 발 / Kenney / impact-sounds/footstep_concrete_000.mp3
 - 착지 / Kenney / impact-sounds/impactSoft_heavy_000.mp3
+- 깡 / OpenGameArt / opengameart/clang-1.mp3
+- 챙 / Kenney / rpg-audio/metalPot1.mp3
+- 달그락 / Kenney / rpg-audio/metalPot3.mp3
+- 와르르 / OpenGameArt / opengameart/dishes-4.mp3
+- 덜컹 / OpenGameArt / opengameart/chain-2.mp3
+- 쨍그랑 / OpenGameArt / opengameart/dishes-3.mp3
+- 유리 / Kenney / impact-sounds/impactGlass_heavy_000.mp3
+- 보글 / OpenGameArt / opengameart/bubbles-2.mp3
+- 치익 / OpenGameArt / opengameart/hiss-1.mp3
+- 펑 / Freesound(FSD50K) / freesound/firework-1.mp3
+- 쾅 / Freesound(FSD50K) / freesound/firework-3.mp3
+- 통 / Ben Burnes / audio/090-boing.wav
+- 호루라기 / Versilian Studios / vcsl/Ball Whistle/Main_BallWhistle_Short-001.wav
+- 미끌 / Ben Burnes / audio/092-slide-whistle.wav
+- 삐, 삐리리, 삑, 합주 / Versilian Studios / VCSL Baroque Soprano Recorder, Baroque Alto Recorder의 음을 이어 붙임. 가락은 이 게임용으로 새로 지은 것이고 실제 노래가 아님. 삑은 녹음한 음의 높이를 휘게 한 것

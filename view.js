@@ -77,18 +77,28 @@ const tuck = p => ({ ...p, y: 0, hips: [8, -12, 0], spine: [58, 0, 0], head: [34
 class Body {
   constructor(look, weapon) { this.look = look; this.weapon = weapon; this.ch = F.toThree(THREE, look); this.arm = F.gear(THREE, this.ch, weapon); this.out = new THREE.Group(); this.piv = new THREE.Group(); this.out.add(this.piv); this.piv.add(this.ch.root); this.sh = new THREE.Mesh(new THREE.CircleGeometry(1.15, 10), new THREE.MeshBasicMaterial({ color: 0, transparent: true, opacity: .28, depthWrite: false })); this.sh.rotation.x = -Math.PI / 2; this.key = ''; this.mix = 1; this.walk = 0; this.yaw = vis.YAW; this.spin = 0; scene.add(this.out, this.sh); }
   arm2(w) { this.arm.dispose(); this.weapon = w; this.arm = F.gear(THREE, this.ch, w); }
-  pose(name, t, key, blend = .1, dt = 0, fix) { if (key !== this.key) { this.key = key; this.from = this.cur; this.mix = 0; this.mixT = blend; } let p = F.act(this.weapon, name, t, this.ch.off); if (fix) p = fix(p); this.mix = Math.min(1, this.mix + dt / this.mixT); if (this.from && this.mix < 1) p = F.mix(this.from, p, ease(this.mix)); else this.from = null; this.cur = p; this.ch.apply(p); this.arm.update(p); return p; }
+  pose(name, t, key, blend = .1, dt = 0, fix) { if (key !== this.key) { this.key = key; this.from = this.cur; this.mix = 0; this.mixT = blend; } let p = F.act(this.weapon, name, t, this.ch.off); if (fix) p = fix(p); if (this.live && p.fx) p.fx = p.fx.filter(e => !e.demo); /* 남는 물건은 싸움에서 따로 그림 */ this.mix = Math.min(1, this.mix + dt / this.mixT); if (this.from && this.mix < 1) p = F.mix(this.from, p, ease(this.mix)); else this.from = null; this.cur = p; this.ch.apply(p); this.arm.update(p); return p; }
   dispose() { this.arm.dispose(); this.ch.dispose(); scene.remove(this.out, this.sh); this.sh.geometry.dispose(); this.sh.material.dispose(); }
 }
 
 /* ---------- 싸움 화면 ---------- */
 const COUNT = { 별: 10 };
 class Fight {
-  constructor(kits, me, h = {}) { this.kits = kits; this.me = me; this.h = h; this.b = kits.map(k => new Body(k.look, k.weapon)); this.seq = [0, 0]; this.con = [0, 0]; this.act = [null, null]; this.cam = [0, 18.4]; this.shake = 0; this.time = 0; this.fx = []; this.mk = F.maker(THREE); this.src = {}; this.rings = [0, 1].map(i => this.ring(i)); }
+  constructor(kits, me, h = {}) { this.kits = kits; this.me = me; this.h = h; this.b = kits.map(k => new Body(k.look, k.weapon)); this.seq = [0, 0]; this.con = [0, 0]; this.act = [null, null]; this.cam = [0, 18.4]; this.shake = 0; this.time = 0; this.fx = []; this.mk = F.maker(THREE); this.src = {}; this.rings = [0, 1].map(i => this.ring(i)); this.b.forEach(b => b.live = 1); this.pr = [0, 0]; this.slots = kits.flatMap(k => Object.values(B.MOVES[k.weapon]).some(m => m.put) ? [0, 1] : [null, null]).map(v => { if (v === null) return null; const g = F.stage(THREE); scene.add(g.root); return { g, e: 0, t: 0 }; }); }
   prop(n) { const o = (this.src[n] ||= this.mk.put(new THREE.Group(), F.PROPS[n]())).clone(); scene.add(o); return o; }
   /* 방어 기술 표시. 반격은 마름모, 버티기는 팔각형 (색이 아니라 모양으로 구분) */
   ring() { const o = {}; for (const [k, n, c] of [['반격', 4, 0xffffff], ['버티기', 8, 0xffe27a]]) { const m = new THREE.Mesh(new THREE.RingGeometry(2.2, 2.55, n), new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: .9, side: THREE.DoubleSide, depthWrite: false })); m.visible = false; scene.add(m); o[k] = m; } return o; }
   spark(x, y, big) { for (let i = 0; i < (big ? 9 : 5); i++) { const o = this.prop('별'), a = i / (big ? 9 : 5) * 6.283 + this.time * 3; this.fx.push({ o, t: 0, L: big ? .42 : .28, x, y, vx: Math.cos(a) * (big ? 9 : 6), vy: Math.sin(a) * (big ? 9 : 6), s: big ? 1.1 : .75 }); } const f = this.prop('번쩍'); this.fx.push({ o: f, t: 0, L: big ? .16 : .1, x, y, vx: 0, vy: 0, s: big ? 2.6 : 1.6, still: 1 }); }
+  /* 바닥이나 공중에 남은 물건. 상대가 놓은 바닥 것 위에는 느낌표가 뜸 */
+  things(prev, s, a) {
+    this.slots.forEach((v, j) => {
+      if (!v) return; const o = s.o[j], q = prev.o[j], K = S.KIND[o.k]; if (!K) { v.g.root.visible = false; v.e = 0; v.t = 0; return; }
+      const O = B.OBJ[K], same = q.k === o.k && o.t >= q.t && o.t - q.t < 3, x = same ? lerp(q.x, o.x, a) : o.x, y = same ? lerp(q.y, o.y, a) : o.y, t = (same ? lerp(q.t, o.t, a) : o.t) / 60, R = v.g.root; R.visible = true; R.position.set(x, y, 0); R.rotation.y = (o.vx < 0 || (!o.vx && o.d < 0) ? -1 : 1) * Math.PI / 2;
+      v.g.draw(F.OBJ[K](t, { life: O.life, bad: O.slot === 0 || K === '연기' ? j >> 1 !== this.me : false, fuse: O.fuse, r: O.r, boom: O.fuse && t >= O.fuse ? t - O.fuse : undefined, v: 1 }));
+      if (o.t < v.t - 20) v.e = 0; v.t = o.t; if (o.e > v.e) { v.e = o.e; this.objSound(K, 'ev', x); if (O.fuse) this.shake = Math.max(this.shake, .4); }
+    });
+  }
+  objSound(K, when, x) { for (const [n, vol, rate] of F.OBJSOUND[K]?.[when] || []) F.sound.play(n, vol, rate, clamp(x / 14, -.6, .6)); }
   /* prev, s = 지난 상태와 지금 상태, a = 그 사이 위치(0~1), dt = 지난 화면과의 시간 */
   update(prev, s, a, dt) {
     this.time += dt; const T = this.time, out = { mark: [], hits: [] };
@@ -106,9 +116,11 @@ class Fight {
       /* 넘어지거나 구를 때는 옆으로 보면서 돌게 */
       const flatYaw = Math.abs(tilt) > 1 ? p.dir * Math.PI / 2 : b.yaw; b.out.rotation.y = flatYaw; b.piv.rotation.x = tilt * D; b.ch.root.rotation.y = b.yaw - flatYaw; b.out.visible = !(p.inv > 0 && p.st !== ST.공격 && p.st !== ST.방어 && (T * 20 | 0) % 3 === 0);
       b.sh.position.set(x, .02, 0); b.sh.scale.setScalar(1 / (1 + y * .25)); this.sounds(s, i, name, p, dt, t); out.mark.push([x, y + (p.st === ST.넘어짐 || p.st === ST.끝 ? 1.9 : py === 1.25 ? 3.6 : 5.45)]);
-      if (p.seq !== this.seq[i]) { if (p.seq > this.seq[i]) { const big = p.dm >= 13 || p.hp <= 0; this.spark(x - p.dir * -.5, y + 2.9, big); if (p.dm >= 7) this.shake = Math.max(this.shake, big ? .34 : .16); out.hits.push({ i, x, y: y + 5, dm: p.dm, kind: p.dk, big, combo: p.combo }); this.hitSound(s, 1 - i, p.dk); } this.seq[i] = p.seq; }
+      if (p.seq !== this.seq[i]) { if (p.seq > this.seq[i]) { const big = p.dm >= 13 || p.hp <= 0; if (p.dk !== 7) this.spark(x - p.dir * -.5, y + 2.9, big); if (p.dm >= 7) this.shake = Math.max(this.shake, big ? .34 : .16); out.hits.push({ i, x, y: y + 5, dm: p.dm, kind: p.dk, big, combo: p.combo }); this.hitSound(s, 1 - i, p.dk); } this.seq[i] = p.seq; }
+      if (p.pr !== this.pr[i]) { this.pr[i] = p.pr; if (p.pr) { this.spark(x + p.dir * 1.5, y + 3, true); this.shake = Math.max(this.shake, .16); out.hits.push({ i, x, y: y + 5, dm: '', kind: 8, big: true, combo: 0 }); F.sound.play('깡', 1, 1.3, clamp(x / 14, -.6, .6)); } }
       if (p.st === ST.어질) this.stars(i, x); else if (this.dz?.[i]) this.dz[i].forEach(o => o.visible = false);
     }
+    this.things(prev, s, a);
     this.fx = this.fx.filter(e => { e.t += dt; if (e.t >= e.L) { scene.remove(e.o); return false; } const k = e.t / e.L; e.o.position.set(e.x + e.vx * e.t, e.y + e.vy * e.t, 1.3); e.o.rotation.set(0, 0, e.still ? 0 : e.t * 8); e.o.scale.setScalar(e.s * (e.still ? 1 + k : 1 - k * .8)); return true; });
     /* 카메라: 둘 사이를 따라가고, 멀어지거나 큰 기술이면 물러남 */
     const x0 = lerp(prev.p[0].x, s.p[0].x, a), x1 = lerp(prev.p[1].x, s.p[1].x, a), ult = s.p.find(p => p.st === ST.공격 && p.mv === 3), tall = ult ? F.WEAPONS[this.kits[s.p.indexOf(ult)].weapon].moves.필살기.tall || 0 : 0, hi = Math.max(0, Math.max(s.p[0].y, s.p[1].y) - 1.6);
@@ -118,8 +130,8 @@ class Fight {
   stars(i, x) { this.dz ||= []; const L = this.dz[i] ||= [0, 1, 2, 3].map(() => { const o = this.prop('별'); this.own = [...(this.own || []), o]; return o; }); L.forEach((o, k) => { const a = this.time * 5 + k * 1.571; o.visible = true; o.position.set(x + Math.cos(a) * 1.1, 5.2 + Math.sin(a * 2) * .1, Math.sin(a) * .8 + .3); o.scale.setScalar(.6); }); }
   /* 휘두르는 소리는 동작 시간대로, 맞는 소리는 진짜 맞았을 때 */
   sounds(s, i, name, p, dt, t) { const n = this.b[i], pan = clamp(p.x / 14, -.6, .6), k = n.key; if (n.sk !== k) { n.sk = k; n.st = -1; } if (name === '걷기') { n.wt = (n.wt || 0) + dt; F.sound.act(n.weapon, '걷기', n.wt - dt, n.wt, { pan }); return; } if (name === '준비' || name === '맞기') return; if (t > n.st) { F.sound.act(n.weapon, name, n.st, t, { hit: false, pan }); n.st = t; } }
-  hitSound(s, a, kind) { const p = s.p[a], w = this.b[a].weapon, pan = clamp(p.x / 14, -.6, .6); if (kind === 4) { F.sound.play('팡', 1, .8, pan); F.sound.play('퍽', 1, .9, pan); return; } if (kind === 2) { F.sound.play('툭', .9, .8, pan); return; } const L = (F.SOUNDS[w][S.MV[p.mv]] || []).filter(e => e[4]), t = p.t / 60; if (!L.length) return; const n = L.reduce((x, y) => Math.abs(y[0] - t) < Math.abs(x[0] - t) ? y : x)[0]; for (const e of L) if (Math.abs(e[0] - n) < .035) F.sound.play(e[1], e[2], e[3], pan); }
-  dispose() { this.b.forEach(b => b.dispose()); this.fx.forEach(e => scene.remove(e.o)); (this.own || []).forEach(o => scene.remove(o)); for (const r of this.rings) for (const k in r) { scene.remove(r[k]); r[k].geometry.dispose(); r[k].material.dispose(); } this.mk.dispose(); dark.material.opacity = 0; }
+  hitSound(s, a, kind) { if (kind >= 5) { const k = kind === 6 ? '국' : kind === 7 ? '거품' : Object.values(B.MOVES[this.b[a].weapon]).map(m => m.put?.k).find(k => k && B.OBJ[k].slot); return this.objSound(k, 'hit', s.p[1 - a].x); } const p = s.p[a], w = this.b[a].weapon, pan = clamp(p.x / 14, -.6, .6); if (kind === 4) { F.sound.play('팡', 1, .8, pan); F.sound.play('퍽', 1, .9, pan); return; } if (kind === 2) { F.sound.play('툭', .9, .8, pan); return; } const L = (F.SOUNDS[w][S.MV[p.mv]] || []).filter(e => e[4] === 1), t = p.t / 60; if (!L.length) return; const n = L.reduce((x, y) => Math.abs(y[0] - t) < Math.abs(x[0] - t) ? y : x)[0]; for (const e of L) if (Math.abs(e[0] - n) < .035) F.sound.play(e[1], e[2], e[3], pan); }
+  dispose() { this.slots.forEach(v => { if (v) { scene.remove(v.g.root); v.g.dispose(); } }); this.b.forEach(b => b.dispose()); this.fx.forEach(e => scene.remove(e.o)); (this.own || []).forEach(o => scene.remove(o)); for (const r of this.rings) for (const k in r) { scene.remove(r[k]); r[k].geometry.dispose(); r[k].material.dispose(); } this.mk.dispose(); dark.material.opacity = 0; }
 }
 
 /* ---------- 꾸미기 화면 ---------- */
