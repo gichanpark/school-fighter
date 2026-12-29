@@ -156,7 +156,7 @@ async function enter() { setChar(await acct.character()); show('make'); }
 async function begin() { if (GUEST) return show('make'); acct = new (window.BACKEND || window.Account)(); authMode(false); show('auth'); $('authM').textContent = '서버에 연결하는 중'; try { if (await acct.resume()) return await enter(); $('authM').textContent = ''; } catch (e) { $('authM').textContent = e.message; } }
 
 /* ---------- 시작 ---------- */
-let ok = true; try { V.setup($('cv')); } catch (e) { console.error(e); $('err').hidden = false; ok = false; }
+let ok = true; try { V.setup($('cv')); } catch (e) { console.error(e); $('err').hidden = false; $('err').append(` (${e.message})`); ok = false; }
 if (ok) {
   maker = new V.Maker(); maker.set(look, gun); maker.h = acts; if (matchMedia?.('(hover:hover) and (pointer:fine)').matches) document.body.classList.add('kb'); tabs(); opts(); show('make'); begin(); const ro = new ResizeObserver(() => screen === 'fight' ? V.size() : V.size($('acts').offsetHeight + 14)); ro.observe($('stage'));
   let drag = null; $('cv').addEventListener('pointerdown', e => { if (screen !== 'fight') { drag = [e.clientX, maker.yaw]; maker.goal = null; } }); addEventListener('pointermove', e => { if (drag) maker.yaw = drag[1] + (e.clientX - drag[0]) * .011; }); for (const n of ['pointerup', 'pointercancel']) addEventListener(n, () => drag = null);

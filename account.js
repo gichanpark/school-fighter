@@ -16,6 +16,8 @@ class Account {
   /* 전에 로그인했으면 그대로 이어서 */
   async resume() { const { data } = await this.sb.auth.getSession(); return this.#in(data?.session?.user); }
   #in(u) { this.uid = u?.id || null; this.username = u?.app_metadata?.username || ''; return !!u; }
+  /* 가입 함수가 살아 있는지만 봄(빈 가입이라 계정은 안 생김) */
+  static async check() { const r = await fetch(URL + '/functions/v1/signup', { method: 'POST', headers: { apikey: KEY, 'Content-Type': 'application/json' }, body: '{}' }); return (await r.json()).error; }
   async signup(username, password) {
     username = username.trim().toLowerCase(); if (!/^[a-z0-9_]{3,16}$/.test(username)) throw bad('username'); if (password.length < 6) throw bad('password');
     let r; try { r = await fetch(URL + '/functions/v1/signup', { method: 'POST', headers: { apikey: KEY, 'Content-Type': 'application/json' }, body: JSON.stringify({ username, password }) }); } catch (e) { throw bad('net', e.message); }
