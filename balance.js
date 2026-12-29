@@ -211,5 +211,17 @@ const OBJ = {
 };
 /* 시작 코인으로는 못 사고 싸워서 번 코인으로만 사는 무기. 값은 데이터베이스 catalog 표에 있음 */
 const LATER = ['급식판', '실험 플라스크', '농구공', '리코더', '우산', '책가방', '분필', '빗자루'], LATER_WEAR = ['후드티', '급식 앞치마', '과학 실험복', '유도복'];
-g.BAL = { LATER, LATER_WEAR, RULE, WEAR, GUARD, ESCAPE, MOVES, OBJ };
+/* 세트: 옷과 어울리는 무기를 같이 쓰면 작은 효과가 붙음. 옷마다 무기 두 개, 무기마다 옷 하나. 세트가 아니어도 손해는 없음(원래 능력 그대로)
+   say = 효과가 나왔을 때 뜨는 말, desc = 설명. 나머지가 효과 숫자(어디에 쓰는지는 sim.js) */
+const SETS = {
+  교복: { name: '수업 시간', gun: ['교과서', '분필'], say: '예습 끝!', desc: '기술을 10% 빨리 다시 씀', cool: .9 },
+  체육복: { name: '체육 시간', gun: ['배드민턴 채', '농구공'], say: '몸 풀렸다!', desc: '한 판에 네 대 맞히면 그 판 내내 10% 빠르고 10% 세짐', warm: 4, fast: 1.1, hard: 1.1 },
+  롱패딩: { name: '겨울 등굣길', gun: ['우산', '책가방'], say: '안 추워!', desc: '판마다 처음 맞는 한 방은 안 아픔', first: 0 },
+  후드티: { name: '쉬는 시간', gun: ['삼선 슬리퍼', '리코더'], say: '깜짝이야!', desc: '숨었다 나와서 1초 안에 맞히면 2 더 아픔', add: 2, time: 1 },
+  '급식 앞치마': { name: '급식 당번', gun: ['급식판', '대걸레'], say: '한 그릇 더!', desc: '판이 시작될 때 필살기가 15% 차 있음', gauge: 15 },
+  '과학 실험복': { name: '과학 시간', gun: ['실험 플라스크', '30cm 자'], say: '실험 성공!', desc: '기술을 맞히면 체력 1.5 회복, 한 판에 네 번까지', heal: 1.5, most: 6 },
+  유도복: { name: '방과 후 도장', gun: ['의자', '빗자루'], say: '기합!', desc: '체력이 3분의 1 밑이면 15% 세게 때림', low: 1.15, at: 1 / 3 },
+};
+const setOf = (weapon, wear) => SETS[wear]?.gun.includes(weapon) ? SETS[wear] : null, wearFor = weapon => Object.keys(SETS).find(w => SETS[w].gun.includes(weapon));
+g.BAL = { LATER, LATER_WEAR, RULE, WEAR, GUARD, ESCAPE, MOVES, OBJ, SETS, setOf, wearFor };
 })(typeof globalThis !== 'undefined' ? globalThis : window);

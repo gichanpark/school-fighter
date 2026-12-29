@@ -8,7 +8,7 @@ const URL = 'https://ubnfeuwzudjjcpzpicwg.supabase.co', KEY = 'sb_publishable_4Q
 const SAY = { username: '아이디는 영어 소문자, 숫자, _로 3~16글자야', password: '비밀번호는 6글자부터야', taken: '이미 있는 아이디야', busy: '지금 여기서 가입이 너무 많아. 조금 있다 다시 해 줘', login: '아이디나 비밀번호가 틀렸어', net: '서버에 연결을 못 했어. 인터넷을 봐 줘', server: '서버에서 문제가 났어. 다시 해 줘', locked: '캐릭터는 한 번 정하면 못 바꿔', has: '이 계정엔 이미 캐릭터가 있어', name: '이름은 한글, 영어, 숫자로 1~6글자야', no_coins: '코인이 모자라', already: '이미 가진 거야', not_owned: '안 가진 거야', banned: '정지된 계정이야', op_banned: '상대가 정지된 계정이야', not_admin: '관리자만 할 수 있어', not_owner: '주인 관리자만 할 수 있어', no_user: '없는 회원이야', bad_item: '없는 장비야', bad_amount: '코인은 0부터 100000까지야', bad_input: '적은 걸 다시 봐 줘', empty: '코인, 장비, 메시지 중에 하나는 넣어 줘', protected: '관리자는 정지하거나 지울 수 없어', last_item: '무기 하나, 옷 하나는 남겨야 해', no_mail: '없거나 기간이 끝난 우편이야', got_already: '이미 받은 우편이야', no_character: '캐릭터부터 만들어 줘' };
 const KEYS = /^(no_coins|already|not_owned|banned|op_banned|not_admin|not_owner|no_user|bad_item|bad_amount|bad_input|empty|protected|last_item|no_mail|got_already|no_character)$/;
 const bad = (k, detail) => Object.assign(new Error(SAY[k] || SAY.server), { code: k, detail });
-/* 고칠 수 없는 모습(look)과 바꿀 수 있는 옷(wear)은 칸이 따로임 */
+/* 고칠 수 없는 모습(look, 그중 옷 색만 바꿀 수 있음)과 바꿀 수 있는 옷(wear)은 칸이 따로임 */
 const split = l => { const { wear, ...look } = l; return { look, wear }; }, join = r => r && { name: r.name, look: { ...r.look, wear: r.wear }, weapon: r.weapon };
 function fail(e) { const m = String(e?.message || ''); if (e?.name === 'AuthRetryableFetchError' || /fetch|network|load failed/i.test(m)) return bad('net', m); const k = m.match(KEYS)?.[1]; if (k) return bad(k, m); if (/look_locked/.test(m) || e?.code === '42501') return bad('locked', m); if (e?.code === '23505') return bad('has', m); if (e?.code === '23514') return bad('name', m); return bad('server', m); }
 
@@ -31,6 +31,8 @@ class Account {
   async create(name, look, weapon) { const s = split(look), { data, error } = await this.sb.from('characters').insert({ name, look: s.look, wear: s.wear, weapon }).select('name,look,wear,weapon').single(); if (error) throw fail(error); return this.character(); }
   /* 가진 무기(weapon)나 옷(wear)으로 바꾸기. 빨리 여러 번 바꿔도 차례대로 저장 */
   equip(kind, name) { return this.busy = this.busy.catch(() => {}).then(async () => { const { data, error } = await this.sb.from('characters').update({ [kind]: name }).eq('user_id', this.uid).select('weapon'); if (error) throw fail(error); if (!data?.length) throw bad('server', 'no row'); }); }
+  /* 옷 색만 바꾸기. 다른 꾸미기까지 바꿔 보내면 서버가 막음 */
+  paint(look) { return this.busy = this.busy.catch(() => {}).then(async () => { const { data, error } = await this.sb.from('characters').update({ look: split(look).look }).eq('user_id', this.uid).select('weapon'); if (error) throw fail(error); if (!data?.length) throw bad('server', 'no row'); }); }
   /* 사기. 값과 잔액은 서버가 확인하고, 남은 코인을 돌려줌 */
   async buy(kind, name) { const { data, error } = await this.sb.rpc('buy', { p_kind: kind, p_name: name }); if (error) throw fail(error); return data; }
   /* 싸움 열기(방장)와 결과 보내기(둘 다). 둘이 보낸 결과가 같을 때만 서버가 코인을 줌 */

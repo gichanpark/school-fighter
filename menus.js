@@ -10,11 +10,12 @@ const left = t => { const h = (new Date(t) - Date.now()) / 36e5; return h >= 48 
 const gifts = (c, items) => [c ? c + '코인' : '', ...(items || []).map(i => i.name)].filter(Boolean).join(', ');
 
 /* ---------- 로딩창: 진짜로 기다리는 동안만. 보이기만 하고 뒤에서 하는 일은 안 멈춤 ---------- */
-const TIPS = ['방어는 맞는 중에도 6초에 한 번 나가', '배드민턴 채는 가까울수록 세', '대걸레는 길고, 30cm 자는 빨라', '급식판은 맞기 직전에 기술을 쓰면 되받아쳐', '느낌표가 뜬 바닥은 뛰어넘어', '농구공은 벽에 튕겨서 돌아와', '리코더 삑사리는 뒤에 있어도 맞아', '우산은 펴고 있을 때 앞에서 오는 게 덜 아파', '책가방은 느리니까 상대가 헛쳤을 때 휘둘러', '분필은 멀수록 약해', '빗자루는 타고 돌진해서 거리를 좁혀', '후드티는 방어하면 상대 뒤에 나타나', '급식 앞치마는 날아오는 걸 되튕겨', '실험복 회복은 한 판에 네 번까지야', '유도복은 가까이서 막아야 메쳐', '필살기 게이지는 때리거나 맞으면 차', '스틱을 위로 올리면 점프야', '방향이랑 기술을 같이 누르면 다른 기술이 나가', '산 무기랑 옷은 언제든 바꿔도 돼', '같은 상대는 하루에 2번 이길 때까지만 코인을 줘'];
+const TIPS = ['어울리는 옷이랑 무기를 같이 쓰면 세트 효과가 붙어', '삼선 슬리퍼는 후드티랑 세트야', '급식판이랑 대걸레는 급식 앞치마랑 세트야', '옷 색은 언제든 공짜로 바꿀 수 있어', '방어는 맞는 중에도 6초에 한 번 나가', '배드민턴 채는 가까울수록 세', '대걸레는 길고, 30cm 자는 빨라', '급식판은 맞기 직전에 기술을 쓰면 되받아쳐', '느낌표가 뜬 바닥은 뛰어넘어', '농구공은 벽에 튕겨서 돌아와', '리코더 삑사리는 뒤에 있어도 맞아', '우산은 펴고 있을 때 앞에서 오는 게 덜 아파', '책가방은 느리니까 상대가 헛쳤을 때 휘둘러', '분필은 멀수록 약해', '빗자루는 타고 돌진해서 거리를 좁혀', '후드티는 방어하면 상대 뒤에 나타나', '급식 앞치마는 날아오는 걸 되튕겨', '실험복 회복은 한 판에 네 번까지야', '유도복은 가까이서 막아야 메쳐', '필살기 게이지는 때리거나 맞으면 차', '스틱을 위로 올리면 점프야', '방향이랑 기술을 같이 누르면 다른 기술이 나가', '산 무기랑 옷은 언제든 바꿔도 돼', '같은 상대는 하루에 2번 이길 때까지만 코인을 줘'];
+const setCap = k => k.set ? `<p class="zc"><img src="${k.icon}" alt="">${esc(k.set.name)} 세트<br>${esc(k.set.desc)}</p>` : '';
 let from = 0, turn = 0, tip = Math.random() * TIPS.length | 0;
 const Loading = {
   on: false,
-  show(text, vs) { turn++; if (!this.on) { from = Date.now(); $('loadTip').textContent = TIPS[tip++ % TIPS.length]; } this.on = true; $('loadT').textContent = text; $('loadVs').hidden = !vs; if (vs) { const [a, b] = vs; $('loadVs').innerHTML = `<figure><img src="${a.img}" alt=""><figcaption>${esc(a.name)}</figcaption></figure><b>VS</b><figure class="r"><img src="${b.img}" alt=""><figcaption>${esc(b.name)}</figcaption></figure>`; } $('load').hidden = false; },
+  show(text, vs) { turn++; if (!this.on) { from = Date.now(); $('loadTip').textContent = TIPS[tip++ % TIPS.length]; } this.on = true; $('loadT').textContent = text; $('loadVs').hidden = !vs; if (vs) { const [a, b] = vs; $('loadVs').innerHTML = `<figure><img src="${a.img}" alt=""><figcaption>${esc(a.name)}</figcaption>${setCap(a)}</figure><b>VS</b><figure class="r"><img src="${b.img}" alt=""><figcaption>${esc(b.name)}</figcaption>${setCap(b)}</figure>`; } $('load').hidden = false; },
   /* 너무 빨리 끝나면 번쩍이니까 조금은 보여 줌 */
   hide(min = 600) { const my = turn, rest = min - (Date.now() - from); this.on = false; if (rest <= 0) $('load').hidden = true; else setTimeout(() => { if (my === turn) $('load').hidden = true; }, rest); }
 };
