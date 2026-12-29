@@ -4,7 +4,7 @@
 <meta name="robots" content="noindex,nofollow">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes">
-<link rel="stylesheet" href="style.css?v=e0f63e40">
+<link rel="stylesheet" href="style.css?v=57c15a8c">
 </head><body data-screen="make">
 <div class="app">
 <header><h1>영일고 격투 <small>시험용</small></h1><b id="whoami"></b><span id="msg" role="status"></span><button class="tool alt" id="rand">무작위</button><button class="tool alt" id="out" hidden>로그아웃</button><button class="tool" id="snd">소리 켜짐</button></header>
@@ -23,9 +23,12 @@
 
 <section id="sure" class="full" hidden><div class="card"><h2>이 캐릭터로 정할까?</h2><div class="sureB"><img id="sureI" alt="내 캐릭터"><div>
  <label>캐릭터 이름<input id="name" maxlength="6" autocomplete="off" placeholder="1~6글자"></label>
- <p class="warn"><b>한 번 정하면 못 바꿔.</b> 이름, 머리, 얼굴, 소품, 체형, 옷 전부 그대로 가. 새로 만들 수도 없어.<br>바꿀 수 있는 건 무기뿐이야.</p>
+ <p class="warn"><b>한 번 정하면 못 바꿔.</b> 이름, 머리, 얼굴, 소품, 체형, 옷 색은 그대로 가. 새로 만들 수도 없어.<br>무기랑 옷은 나중에 코인으로 사서 바꿀 수 있어.</p>
  <p id="sureL"></p><label class="chk"><input type="checkbox" id="sureC"> 못 바꾸는 거 알겠어</label></div></div>
  <div class="two2"><button class="big alt" id="sureNo">더 고칠래</button><button class="big" id="sureYes" disabled>이대로 정하기</button></div><p id="sureM" role="status"></p></div></section>
+
+<section id="buy" class="full" hidden><div class="card small"><h2 id="buyT"></h2><img id="buyI" alt=""><p id="buyD"></p><p id="buyP" class="warn"></p>
+ <div class="two2"><button class="big alt" id="buyNo">안 살래</button><button class="big" id="buyYes">사기</button></div><p id="buyM" role="status"></p></div></section>
 
 <section id="room" class="full" hidden><div class="card">
  <div class="top"><button class="tool alt" id="roomBack">뒤로</button><h2 id="roomTitle">친구랑 붙기</h2></div>
@@ -45,10 +48,10 @@
  <div id="pad" aria-hidden="true"><div id="stick"><i></i></div><div class="btns"><button data-k="X" id="kX"><span>필살기</span><small></small></button><button data-k="G" id="kG"><span></span><small></small></button><button data-k="S" id="kS"><span></span><small></small></button><button data-k="A" id="kA"><span></span><small></small></button></div></div>
  <div id="keys">움직이기 ← → ↑ &nbsp; 공격 J &nbsp; 기술 K &nbsp; 방어 L &nbsp; 필살기 I</div>
  <div id="turn">옆으로 돌리면 크게 보여</div>
- <div id="end" hidden><div class="card"><h2 id="endT"></h2><p id="endN"></p><div class="two2"><button id="again" class="big">다시 하기</button><button id="change" class="big alt">캐릭터 바꾸기</button><button id="leave" class="big alt">나가기</button></div><p id="endM" role="status"></p></div></div>
+ <div id="end" hidden><div class="card"><h2 id="endT"></h2><p id="endN"></p><p id="endC" class="warn" hidden></p><div class="two2"><button id="again" class="big">다시 하기</button><button id="change" class="big alt">캐릭터 바꾸기</button><button id="leave" class="big alt">나가기</button></div><p id="endM" role="status"></p></div></div>
 </section>
 <script src="lib/three.min.js?v=eb854986"></script><script src="lib/character3d.js?v=280bc73d"></script><script src="lib/weapons3d.js?v=a285df8a"></script><script src="lib/sounds3d.js?v=dbf58bbf"></script>
 <script src="balance.js?v=6db5cd4c"></script><script src="tracks.js?v=a7a47ef9"></script><script src="sim.js?v=75f95be8"></script><script src="bot.js?v=4d3fa21b"></script><script src="net.js?v=a3ae74bc"></script>
 <script>window.asset = u => (window.ASSETS && window.ASSETS[u]) || u;</script>
-<script src="lib/photon.js?v=6be11aff"></script><script src="lib/supabase.js?v=cff1c8bc"></script><script src="account.js?v=869b7272"></script><script src="music.js?v=6f8c0898"></script><script src="view.js?v=2ec8c774"></script><script src="main.js?v=696f16c0"></script>
+<script src="lib/photon.js?v=6be11aff"></script><script src="lib/supabase.js?v=cff1c8bc"></script><script src="account.js?v=735d5bb4"></script><script src="music.js?v=6f8c0898"></script><script src="view.js?v=2ec8c774"></script><script src="main.js?v=18aaedab"></script>
 </body></html>

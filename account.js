@@ -1,15 +1,15 @@
 /* ============================================================
-   계정과 캐릭터 저장(Supabase). 규칙은 데이터베이스에서 막음(supabase/1_accounts.sql). 여기는 부르기만 함.
+   계정과 캐릭터 저장(Supabase). 규칙은 데이터베이스에서 막음(supabase/ 폴더의 sql). 여기는 부르기만 함.
    아래 키는 공개용(publishable)이라 게임에 들어가도 됨. 비밀 키는 어디에도 넣지 말 것
    ============================================================ */
 (function (g) {
 'use strict';
 const URL = 'https://ubnfeuwzudjjcpzpicwg.supabase.co', KEY = 'sb_publishable_4Q1YrrbbiPTvsNW7tNlGfA_coCgFIyw';
-const SAY = { username: '아이디는 영어 소문자, 숫자, _로 3~16글자야', password: '비밀번호는 6글자부터야', taken: '이미 있는 아이디야', busy: '지금 여기서 가입이 너무 많아. 조금 있다 다시 해 줘', login: '아이디나 비밀번호가 틀렸어', net: '서버에 연결을 못 했어. 인터넷을 봐 줘', server: '서버에서 문제가 났어. 다시 해 줘', locked: '캐릭터는 한 번 정하면 못 바꿔', has: '이 계정엔 이미 캐릭터가 있어', name: '이름은 한글, 영어, 숫자로 1~6글자야' };
+const SAY = { username: '아이디는 영어 소문자, 숫자, _로 3~16글자야', password: '비밀번호는 6글자부터야', taken: '이미 있는 아이디야', busy: '지금 여기서 가입이 너무 많아. 조금 있다 다시 해 줘', login: '아이디나 비밀번호가 틀렸어', net: '서버에 연결을 못 했어. 인터넷을 봐 줘', server: '서버에서 문제가 났어. 다시 해 줘', locked: '캐릭터는 한 번 정하면 못 바꿔', has: '이 계정엔 이미 캐릭터가 있어', name: '이름은 한글, 영어, 숫자로 1~6글자야', no_coins: '코인이 모자라', already: '이미 가진 거야', not_owned: '아직 안 산 거야' };
 const bad = (k, detail) => Object.assign(new Error(SAY[k] || SAY.server), { code: k, detail });
-/* 고칠 수 없는 모습(look)과 옷(wear)은 칸이 따로라서, 나중에 옷만 풀어 줄 수 있음 */
+/* 고칠 수 없는 모습(look)과 바꿀 수 있는 옷(wear)은 칸이 따로임 */
 const split = l => { const { wear, ...look } = l; return { look, wear }; }, join = r => r && { name: r.name, look: { ...r.look, wear: r.wear }, weapon: r.weapon };
-function fail(e) { const m = String(e?.message || ''); if (e?.name === 'AuthRetryableFetchError' || /fetch|network|load failed/i.test(m)) return bad('net', m); if (/look_locked/.test(m) || e?.code === '42501') return bad('locked', m); if (e?.code === '23505') return bad('has', m); if (e?.code === '23514') return bad('name', m); return bad('server', m); }
+function fail(e) { const m = String(e?.message || ''); if (e?.name === 'AuthRetryableFetchError' || /fetch|network|load failed/i.test(m)) return bad('net', m); const k = m.match(/^(no_coins|already|not_owned)$/)?.[1]; if (k) return bad(k, m); if (/look_locked/.test(m) || e?.code === '42501') return bad('locked', m); if (e?.code === '23505') return bad('has', m); if (e?.code === '23514') return bad('name', m); return bad('server', m); }
 
 class Account {
   constructor() { this.sb = g.supabase.createClient(URL, KEY, { auth: { storageKey: 'yi-fighter-auth', persistSession: true, autoRefreshToken: true, detectSessionInUrl: false } }); this.busy = Promise.resolve(); }
@@ -25,11 +25,16 @@ class Account {
   }
   async login(username, password) { const { data, error } = await this.sb.auth.signInWithPassword({ email: username.trim().toLowerCase() + '@school-fighter.invalid', password }); if (error) throw /invalid_credentials|Invalid login/i.test((error.code || '') + error.message) || error.status === 400 ? bad('login', error.message) : fail(error); this.#in(data.user); }
   async logout() { await this.sb.auth.signOut({ scope: 'local' }).catch(() => {}); this.#in(null); }
-  /* 내 캐릭터. 아직 없으면 null */
-  async character() { const { data, error } = await this.sb.from('characters').select('name,look,wear,weapon').maybeSingle(); if (error) throw fail(error); return join(data); }
-  async create(name, look, weapon) { const s = split(look), { data, error } = await this.sb.from('characters').insert({ name, look: s.look, wear: s.wear, weapon }).select('name,look,wear,weapon').single(); if (error) throw fail(error); return join(data); }
-  /* 빨리 여러 번 바꿔도 차례대로 저장 */
-  setWeapon(weapon) { return this.busy = this.busy.catch(() => {}).then(async () => { const { data, error } = await this.sb.from('characters').update({ weapon }).eq('user_id', this.uid).select('weapon'); if (error) throw fail(error); if (!data?.length) throw bad('server', 'no row'); }); }
+  /* 내 캐릭터와 코인, 가진 것, 값. 캐릭터가 아직 없으면 null */
+  async character() { const [c, w, o, k] = await Promise.all([this.sb.from('characters').select('name,look,wear,weapon').maybeSingle(), this.sb.from('wallets').select('coins').maybeSingle(), this.sb.from('owned').select('kind,name'), this.sb.from('catalog').select('kind,name,price').not('price', 'is', null)]); for (const r of [c, w, o, k]) if (r.error) throw fail(r.error); if (!c.data) return null; const own = { weapon: [], wear: [] }, price = { weapon: {}, wear: {} }; for (const x of o.data) own[x.kind]?.push(x.name); for (const x of k.data) if (price[x.kind]) price[x.kind][x.name] = x.price; return { ...join(c.data), coins: w.data?.coins || 0, own, price }; }
+  async create(name, look, weapon) { const s = split(look), { data, error } = await this.sb.from('characters').insert({ name, look: s.look, wear: s.wear, weapon }).select('name,look,wear,weapon').single(); if (error) throw fail(error); return this.character(); }
+  /* 가진 무기(weapon)나 옷(wear)으로 바꾸기. 빨리 여러 번 바꿔도 차례대로 저장 */
+  equip(kind, name) { return this.busy = this.busy.catch(() => {}).then(async () => { const { data, error } = await this.sb.from('characters').update({ [kind]: name }).eq('user_id', this.uid).select('weapon'); if (error) throw fail(error); if (!data?.length) throw bad('server', 'no row'); }); }
+  /* 사기. 값과 잔액은 서버가 확인하고, 남은 코인을 돌려줌 */
+  async buy(kind, name) { const { data, error } = await this.sb.rpc('buy', { p_kind: kind, p_name: name }); if (error) throw fail(error); return data; }
+  /* 싸움 열기(방장)와 결과 보내기(둘 다). 둘이 보낸 결과가 같을 때만 서버가 코인을 줌 */
+  async open(op) { const { data, error } = await this.sb.rpc('open_match', { p_op: op }); if (error) throw fail(error); return data; }
+  async report(id, winner) { const { data, error } = await this.sb.rpc('report_match', { p_id: id, p_winner: winner }); if (error) throw fail(error); return data; }
   /* 싸울 상대의 캐릭터. 상대 기기 말이 아니라 저장된 모습을 믿음 */
   async fighter(uid) { const { data, error } = await this.sb.rpc('get_fighter', { p_user: uid }); if (error) throw fail(error); return join(data?.[0]); }
 }

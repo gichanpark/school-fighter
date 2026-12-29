@@ -1,9 +1,9 @@
 /* ============================================================
-   화면 흐름과 조작: 로그인 -> 꾸미기(한 번만) -> 무기 고르기 -> 방 -> 싸움 -> 결과
+   화면 흐름과 조작: 로그인 -> 꾸미기(한 번만) -> 무기와 옷 고르기, 사기 -> 방 -> 싸움 -> 결과와 코인
    ============================================================ */
 {
 const $ = i => document.getElementById(i), F = window.CF, B = window.BAL, S = window.SIM, V = window.VIEW, K = S.KEY, ST = S.ST;
-const VERSION = 4, STEP = 1000 / 60;
+const VERSION = 5, STEP = 1000 / 60;
 const WC = { 기본: '', 하양: '#eef0f5', 검정: '#3a3f4e', 빨강: '#b83a30', 초록: '#2f7a4d', 노랑: '#e0ae34', 하늘: '#6f9fd8' };
 const DEF = { hair: '단정한', face: '기본', eyes: '기본', brows: '일자', mouth: '다문', glasses: '없음', acc: '없음', skin: '보통', hairColor: '검정', wear: '교복', wearColor: '', build: '보통', headSize: '보통' };
 const GEAR = Object.keys(B.MOVES), WEARS = Object.keys(B.WEAR);
@@ -20,6 +20,7 @@ const GUEST = /claude/.test(location.hostname);
 let look = { ...DEF }, gun = GEAR[0], myName = '', tab = 0, maker, screen = 'make', acct = null, char = null; /* char = 저장된 내 캐릭터. 없으면 아직 만드는 중 */
 const readDraft = () => { try { const d = JSON.parse(store.get('yi-proto')); if (d) { look = validLook(d.look); if (GEAR.includes(d.gun)) gun = d.gun; } } catch {} }; readDraft();
 const keep = () => { if (!char) store.set('yi-proto', JSON.stringify({ look, gun })); };
+const gear = k => k.weapon + '|' + (k.wear || k.look?.wear), has = (kind, v) => !char || char.own[kind].includes(v);
 const myKit = () => validKit({ look, weapon: gun, name: myName, uid: acct?.uid });
 const btn = (txt, on, fn) => { const b = document.createElement('button'); b.type = 'button'; b.append(txt); b.setAttribute('aria-pressed', on); b.onclick = fn; return b; };
 const say = t => { $('msg').textContent = t; clearTimeout(say.t); say.t = setTimeout(() => $('msg').textContent = '', 3500); };
@@ -28,20 +29,30 @@ const say = t => { $('msg').textContent = t; clearTimeout(say.t); say.t = setTim
 function acts() { const W = F.WEAPONS[gun], o = $('acts'); o.textContent = ''; for (const [a, n, k] of [['기본', W.skills.기본, '공격'], ['기술1', W.skills.기술1, '기술'], ['기술2', W.skills.기술2, '방향+기술'], ['필살기', W.skills.필살기, '필살기']]) { const b = btn('', maker?.anim === a, () => maker.play(a)), s = document.createElement('small'); s.textContent = k; b.append(s, n); o.append(b); } if (screen === 'make') V.size(o.offsetHeight + 14); }
 function opts() {
   const o = $('opts'), y = o.scrollTop; o.textContent = ''; const add = (t, c = 'grid') => { const h = document.createElement('h2'), d = document.createElement('div'); h.textContent = t; d.className = c; o.append(h, d); return d; };
-  if (!tab) { const d = add('무기 고르기', 'grid w'); for (const w of GEAR) { const b = btn(w, w === gun, () => takeGun(w)), s = document.createElement('small'), i = new Image(); s.textContent = F.WEAPONS[w].desc; i.alt = ''; i.src = V.thumb(look, 'gun', w); b.append(s); b.prepend(i); d.append(b); } }
-  for (const [k, name, kind] of TABS[tab][1]) { const d = add(name, k === 'wear' ? 'grid w' : 'grid'); for (const v of k === 'wearColor' ? Object.keys(WC) : listOf(k)) {
-    const val = k === 'wearColor' ? WC[v] : v, l = { ...look, [k]: val }, b = btn(v, look[k] === val, () => { look = { ...look, [k]: val }; maker.set(look, gun); keep(); opts(); });
-    if (k === 'wear') { const W = B.WEAR[v], s = document.createElement('small'); s.textContent = `체력 ${W.hp} · 빠르기 ${Math.round(W.speed * 100)} · 방어: ${W.guard}`; const s2 = document.createElement('small'); s2.textContent = W.desc; b.append(s, s2); }
+  if (!tab) { const d = add('무기 고르기', 'grid w'); for (const w of GEAR) { const b = btn(w, w === gun, () => take('weapon', w)), s = document.createElement('small'), i = new Image(); s.textContent = F.WEAPONS[w].desc; i.alt = ''; i.src = V.thumb(look, 'gun', w); b.append(s); b.prepend(i); tag(b, 'weapon', w); d.append(b); } }
+  for (const [k, name, kind] of TABS[tab][1].filter(x => !char || x[0] === 'wear')) { const d = add(name, k === 'wear' ? 'grid w' : 'grid'); for (const v of k === 'wearColor' ? Object.keys(WC) : listOf(k)) {
+    const val = k === 'wearColor' ? WC[v] : v, l = { ...look, [k]: val }, b = btn(v, look[k] === val, () => { if (k === 'wear') return take('wear', v); look = { ...look, [k]: val }; maker.set(look, gun); keep(); opts(); });
+    if (k === 'wear') { const W = B.WEAR[v], s = document.createElement('small'); s.textContent = `체력 ${W.hp} · 빠르기 ${Math.round(W.speed * 100)} · 방어: ${W.guard}`; const s2 = document.createElement('small'); s2.textContent = W.desc; b.append(s, s2); tag(b, 'wear', v); }
     if (kind === 't') b.className = 't'; else if (kind === 'sw') { b.className = 't'; const s = document.createElement('span'); s.className = 'sw'; s.style.background = k === 'hairColor' ? F.HAIRC[v] : k === 'skin' ? F.SKINS[v] : val || 'linear-gradient(90deg,#f1f3f7 33%,#2b3558 33% 66%,#a2a8b4 66%)'; b.prepend(s); }
     else { const i = new Image(); i.alt = ''; i.src = V.thumb(kind === 'face' ? { ...l, hair: '올린짧은', glasses: '없음', acc: '없음', wear: '티셔츠' } : kind === 'bald' ? { ...l, hair: '올린짧은', glasses: '없음', acc: '없음' } : l, kind === 'bald' ? 'face' : kind); b.prepend(i); } d.append(b); } }
   o.scrollTop = y;
 }
-/* 무기만은 언제든 바꿀 수 있음. 저장이 안 되면 되돌림 */
-function takeGun(w) { const old = gun; if (w === gun) return maker.play('준비'); gun = w; maker.take(w); keep(); acts(); opts(); if (char) { char.weapon = w; acct.setWeapon(w).catch(e => { console.warn('무기 저장 실패', e.detail); if (gun === w && char) { gun = char.weapon = old; maker.take(old); acts(); opts(); } say('무기를 저장 못 했어. ' + e.message); }); } }
-function tabs() { $('tabs').textContent = ''; if (char) tab = 0; $('tabs').hidden = !!char; $('note').hidden = GUEST; $('note').textContent = char ? '바꿀 수 있는 건 무기뿐이야. 언제든 바꿔도 돼.' : '한 번 정하면 못 바꾸니까 천천히 골라. 정하기 전에 연습해 봐도 돼.'; TABS.forEach(([n], i) => { const b = btn(n, false, () => { tab = i; tabs(); $('opts').scrollTop = 0; opts(); }); b.removeAttribute('aria-pressed'); b.setAttribute('role', 'tab'); b.setAttribute('aria-selected', i === tab); $('tabs').append(b); }); }
-function goButtons() { const r = room; $('solo').textContent = r ? '방에서 나가기' : '혼자 연습'; $('online').textContent = r ? '다 골랐어, 붙자' : char || GUEST ? '친구랑 붙기' : '이 캐릭터로 정하기'; $('rand').hidden = !!char; $('out').hidden = !acct?.uid || !!r; $('whoami').textContent = char ? char.name : ''; $('change').textContent = char ? '무기 바꾸기' : '캐릭터 바꾸기'; }
+/* 아직 안 산 것에는 값을 적음(회색 그림 + 글자) */
+function tag(b, kind, v) { if (has(kind, v)) return; b.classList.add('lock'); const t = document.createElement('small'); t.className = 'tag'; t.textContent = char.price[kind][v] + '코인'; b.append(t); }
+/* 무기와 옷: 가진 것끼리는 언제든 바꾸고, 없는 건 사기 창을 띄움. 저장이 안 되면 되돌림 */
+function wearIt(kind, v) { if (kind === 'weapon') { gun = v; maker.take(v); } else { look = { ...look, wear: v }; maker.set(look, gun); } keep(); acts(); opts(); }
+function take(kind, v) {
+  const old = kind === 'weapon' ? gun : look.wear; if (v === old) return maker.play('준비'); if (!has(kind, v)) return askBuy(kind, v); wearIt(kind, v); if (!char) return; const c = char;
+  acct.equip(kind, v).then(() => { if (room) hello(); }).catch(e => { console.warn('장비 저장 실패', e.detail); if (char === c && (kind === 'weapon' ? gun : look.wear) === v) wearIt(kind, old); say('저장을 못 했어. ' + e.message); });
+}
+let want = null;
+function askBuy(kind, v) { want = [kind, v]; const p = char.price[kind][v], more = p - char.coins; $('buyT').textContent = v; $('buyI').src = kind === 'weapon' ? V.thumb(look, 'gun', v) : V.thumb({ ...look, wear: v }, 'body'); $('buyD').textContent = kind === 'weapon' ? F.WEAPONS[v].desc + ' · ' + Object.values(F.WEAPONS[v].skills).join(', ') : `체력 ${B.WEAR[v].hp} · 빠르기 ${Math.round(B.WEAR[v].speed * 100)} · 방어: ${B.WEAR[v].guard}`; $('buyP').textContent = more > 0 ? `${p}코인이야. 지금 ${char.coins}코인이라 ${more}코인 모자라.` : `${p}코인이야. 사면 ${char.coins - p}코인 남고, 계속 네 거야.`; $('buyYes').disabled = more > 0; $('buyM').textContent = ''; $('buy').hidden = false; }
+$('buyNo').onclick = () => $('buy').hidden = true;
+$('buyYes').onclick = async () => { const [kind, v] = want, c = char; $('buyYes').disabled = true; $('buyM').textContent = '사는 중'; try { const left = await acct.buy(kind, v); if (char !== c) return; c.coins = left; c.own[kind].push(v); $('buy').hidden = true; goButtons(); take(kind, v); say(v + ' 샀어!'); } catch (e) { console.warn('사기 실패', e.code, e.detail); $('buyM').textContent = e.message; $('buyYes').disabled = false; } };
+function tabs() { $('tabs').textContent = ''; if (char && tab > 1) tab = 0; $('note').hidden = GUEST; $('note').textContent = char ? '친구랑 붙어서 코인을 벌면 무기랑 옷을 더 살 수 있어. 산 건 언제든 바꿔도 돼.' : '무기랑 옷은 나중에 바꿀 수 있는데, 나머지는 한 번 정하면 못 바꿔. 정하기 전에 연습해 봐도 돼.'; TABS.slice(0, char ? 2 : TABS.length).forEach(([n], i) => { const b = btn(n, false, () => { tab = i; tabs(); $('opts').scrollTop = 0; opts(); }); b.removeAttribute('aria-pressed'); b.setAttribute('role', 'tab'); b.setAttribute('aria-selected', i === tab); $('tabs').append(b); }); }
+function goButtons() { const r = room; $('solo').textContent = r ? '방에서 나가기' : '혼자 연습'; $('online').textContent = r ? '다 골랐어, 붙자' : char || GUEST ? '친구랑 붙기' : '이 캐릭터로 정하기'; $('rand').hidden = !!char; $('out').hidden = !acct?.uid || !!r; $('whoami').textContent = char ? `${char.name} · ${char.coins}코인` : ''; $('change').textContent = char ? '장비 바꾸기' : '캐릭터 바꾸기'; }
 
-function show(s) { screen = s; document.body.dataset.screen = s === 'fight' ? 'fight' : 'make'; $('room').hidden = s !== 'room'; $('auth').hidden = s !== 'auth'; $('sure').hidden = s !== 'sure'; $('hud').hidden = s !== 'fight'; maker.show(s !== 'fight'); V.setMode(s === 'fight' ? 'fight' : 'make'); if (s !== 'fight') { acts(); goButtons(); } window.Music.play(s === 'fight' ? 'fight' : 'lobby'); }
+function show(s) { screen = s; document.body.dataset.screen = s === 'fight' ? 'fight' : 'make'; $('room').hidden = s !== 'room'; $('auth').hidden = s !== 'auth'; $('sure').hidden = s !== 'sure'; $('buy').hidden = true; $('hud').hidden = s !== 'fight'; maker.show(s !== 'fight'); V.setMode(s === 'fight' ? 'fight' : 'make'); if (s !== 'fight') { acts(); goButtons(); } window.Music.play(s === 'fight' ? 'fight' : 'lobby'); }
 
 /* ---------- 소리 ---------- */
 const wake = () => { F.sound.load(window.asset('lib/sfx.mp3')); window.Music.wake(); };
@@ -67,9 +78,9 @@ for (const n of ['contextmenu', 'dblclick', 'gesturestart']) addEventListener(n,
 
 /* ---------- 싸움 ---------- */
 let G = null; /* { play, fight, bot, me, kits, online, acc } */
-function startFight({ kits, me, online = false, no = 1, bot = null }) {
+function startFight({ kits, me, online = false, no = 1, bot = null, match = null }) {
   stopFight(); letGo(); tapped = 0; const kit = kits.map(k => ({ weapon: k.weapon, wear: k.wear })); const play = new Netplay({ kit, me, no, send: b => online ? room?.net.bytes(b) : true });
-  G = { play, me, kits, online, bot, acc: 0, fight: new V.Fight(kits, me), lag: [1, 1], done: false, still: 0 }; $('end').hidden = true; $('call').textContent = ''; $('nums').textContent = ''; $('wait').hidden = true; show('fight'); $('endM').textContent = '';
+  G = { play, me, kits, online, match, bot, acc: 0, fight: new V.Fight(kits, me), lag: [1, 1], done: false, still: 0 }; $('end').hidden = true; $('call').textContent = ''; $('nums').textContent = ''; $('wait').hidden = true; show('fight'); $('endM').textContent = '';
   kits.forEach((k, i) => { const e = $('b' + i); e.classList.toggle('mine', i === me); e.querySelector('.nm').textContent = nameOf(i); }); const w = F.WEAPONS[kits[me].weapon].skills; $('kA').firstElementChild.textContent = '공격'; $('kG').firstElementChild.textContent = B.WEAR[kits[me].wear].guard; G.skill = [w.기술1, w.기술2]; hudCache = {}; try { navigator.wakeLock?.request('screen').then(l => G ? G.lock = l : l.release()).catch(() => {}); } catch {}
 }
 const nameOf = i => G.kits[i].name || (G.online ? (i === G.me ? '나' : '상대') : i === G.me ? '나' : '연습 상대');
@@ -90,6 +101,14 @@ function hud(s, out, dt) {
 const grade = a => a <= 80 ? '◎ 좋음' : a <= 150 ? '○ 할 만함' : '△ 느림';
 function finish(s) {
   G.done = true; const win = s.over === G.me; $('endT').textContent = win ? '이겼다!' : '졌다'; const m = G.play.summary(); $('endN').textContent = `${s.p[0].win} 대 ${s.p[1].win}` + (G.online ? `\n상대까지 왕복 딜레이: 보통 ${m.mid}ms, 느릴 때 ${m.worst}ms, 최고 ${m.max}ms\n멈춰서 기다린 시간: ${(m.stallMs / 1000).toFixed(1)}초 (${m.stalls}번)` + (m.desync ? `\n화면이 어긋나서 다시 맞춘 횟수: ${m.desync}` : '') : ''); $('again').disabled = false; $('again').textContent = '다시 하기'; $('end').hidden = false;
+  $('endC').hidden = !G.online; if (G.online) settle(G.match, G.kits[s.over].uid);
+}
+/* 결과를 서버에 보내고, 상대 결과도 오면 코인을 받음. 화면을 나가도 끝까지 해 봄 */
+const WHY = { same: '오늘 이 상대를 이미 2번 이겨서 코인은 없어', lose_max: '져서 받는 코인은 하루 3판까지야', differ: '둘이 보낸 결과가 달라서 코인이 없어', short: '너무 빨리 끝난 판이라 코인이 없어', old: '너무 오래된 판이라 코인이 없어' };
+async function settle(id, winner) {
+  const c = char, g = G, put = t => { if (G === g) $('endC').textContent = t; }; if (!id) return put('서버에 못 닿아서 이번 판은 코인이 없어'); put('코인 세는 중');
+  for (let i = 0; i < 12; i++) { try { const r = await acct.report(id, winner); if (r.state === 'done') { if (char === c && c) { c.coins = r.coins; goButtons(); } return put(r.got ? `+${r.got}코인! 지금 ${r.coins}코인` : WHY[r.why] || '이번 판은 코인이 없어'); } } catch (e) { console.warn('결과 보내기 실패', e.code, e.detail); if (e.code !== 'net') return put('이번 판은 코인을 못 받았어'); } await new Promise(r => setTimeout(r, 1000 + i * 250)); }
+  put('상대가 결과를 안 보내서 이번 판은 코인이 없어');
 }
 let last = 0;
 function loop(now) {
@@ -118,17 +137,28 @@ async function openRoom(host, code) {
     if (screen !== 'room') { r.net.close(); return; } room = r; r.code = host ? await r.net.create() : (await r.net.join(code), code); if (room !== r) { r.net.close(); return; } roomMsg(host ? '' : '들어왔어. 상대를 기다리는 중'); roomScreen(); hello();
   } catch (e) { console.warn('방 열기 실패', e.code, e.detail); mine = false; if (room === r) room = null; r.net?.close(); if (screen === 'room') { roomScreen(); roomMsg(`${e.message}. 다시 눌러 봐. (${e.code || '오류'})`); } }
 }
-/* 싸우는 중이 아니면 1초마다 다시 보냄(하나 놓쳐도 이어지게). 서로 계정 번호만 알려 주고, 모습과 이름은 각자 서버에서 불러옴. 상대를 다 불러온 뒤에만 준비됐다고 함 */
-const hello = async () => { const r = room; if (!r?.code) return; await acct.busy.catch(() => {}); if (room === r) r.net.message({ k: 'hi', v: VERSION, uid: acct.uid, weapon: gun, ready: !!r.ready && !!r.op?.kit, no: r.no }); };
-async function onMessage(m) {
+/* 싸우는 중이 아니면 1초마다 다시 보냄(하나 놓쳐도 이어지게). 서로 계정 번호와 장비만 알려 주고, 진짜 모습과 장비는 각자 서버에서 불러옴.
+   see = 내가 서버에서 본 상대 장비. 서로 본 장비가 맞을 때만 준비된 것으로 침 */
+const hello = async () => { const r = room; if (!r?.code) return; await acct.busy.catch(() => {}); if (room !== r) return; const k = myKit(); r.net.message({ k: 'hi', v: VERSION, uid: acct.uid, gear: gear(k), see: r.op?.kit ? gear(r.op.kit) : '', ready: !!r.ready && !!r.op?.kit, no: r.no }); };
+async function loadOp(r, o) {
+  if (o.loading) return; o.loading = true; o.kit = null; const live = () => room === r && r.op === o;
+  try { for (let i = 0; i < 4; i++) { const c = await acct.fighter(o.uid); if (!live()) return; if (!c) return over('상대가 아직 캐릭터를 안 만들었어'); const k = validKit({ ...c, uid: o.uid }); if (gear(k) === o.gear) { o.kit = k; break; } await new Promise(x => setTimeout(x, 500)); if (!live()) return; } if (!o.kit) return over('상대 장비가 서버에 저장된 거랑 달라'); }
+  catch (e) { if (live()) over('상대 캐릭터를 못 불러왔어. ' + e.message); return; } finally { o.loading = false; }
+  hello(); tryStart();
+}
+function onMessage(m) {
   if (!m || typeof m !== 'object') return; const r = room;
   if (m.k === 'hi') {
-    if (m.v !== VERSION) return over('둘이 게임 버전이 달라. 둘 다 새로고침해 줘'); if (typeof m.uid !== 'string' || !/^[0-9a-f-]{36}$/.test(m.uid)) return; if (m.uid === acct.uid) return over('같은 계정끼리는 못 붙어. 다른 계정으로 들어와 줘');
-    if (r.op && r.op.uid !== m.uid) r.op = null; if (!r.op) { const o = r.op = { uid: m.uid, kit: null, ready: false }; hello(); acct.fighter(m.uid).then(c => { if (room !== r || r.op !== o) return; if (!c) return over('상대가 아직 캐릭터를 안 만들었어'); o.kit = validKit({ ...c, uid: m.uid, weapon: GEAR.includes(o.weapon) ? o.weapon : c.weapon }); hello(); tryStart(); }).catch(e => { if (room === r) over('상대 캐릭터를 못 불러왔어. ' + e.message); }); }
-    const o = r.op; if (GEAR.includes(m.weapon)) { o.weapon = m.weapon; if (o.kit) o.kit.weapon = m.weapon; } o.ready = !!m.ready && (m.no | 0) === r.no; const nm = o.kit?.name || '상대'; if (G?.done) $('endM').textContent = o.ready ? `${nm}: 다시 하재` : `${nm}: 무기 바꾸는 중`; else if (screen === 'make') say(o.ready ? '상대는 준비됐어' : '상대도 무기를 고르는 중'); tryStart();
-  } else if (m.k === 'go' && !r.host && r.op?.kit && Array.isArray(m.guns) && m.guns.every(w => GEAR.includes(w))) { r.op.ready = false; r.no = m.no | 0; r.ready = false; startFight({ kits: [{ ...r.op.kit, weapon: m.guns[0] }, { ...myKit(), weapon: m.guns[1] }], me: 1, online: true, no: r.no }); }
+    if (m.v !== VERSION) return over('둘이 게임 버전이 달라. 둘 다 새로고침해 줘'); if (typeof m.uid !== 'string' || !/^[0-9a-f-]{36}$/.test(m.uid) || typeof m.gear !== 'string') return; if (m.uid === acct.uid) return over('같은 계정끼리는 못 붙어. 다른 계정으로 들어와 줘');
+    if (r.op && r.op.uid !== m.uid) r.op = null; const fresh = !r.op, o = r.op ||= { uid: m.uid, kit: null, ready: false }; o.gear = m.gear; if (fresh) hello(); if (!(G && !G.done) && (!o.kit || gear(o.kit) !== m.gear)) loadOp(r, o);
+    o.ready = !!m.ready && (m.no | 0) === r.no && m.see === gear(myKit()); const nm = o.kit?.name || '상대'; if (G?.done) $('endM').textContent = o.ready ? `${nm}: 다시 하재` : ''; else if (screen === 'make' && r.was !== o.ready) say(o.ready ? '상대는 준비됐어' : '상대도 장비를 고르는 중'); r.was = o.ready; tryStart();
+  } else if (m.k === 'go' && !r.host && !(G && !G.done)) { if (!r.op?.kit || !Array.isArray(m.gear) || m.gear[0] !== gear(r.op.kit) || m.gear[1] !== gear(myKit())) return over('시작하는 사이에 장비가 바뀌었어. 방에 다시 들어가 줘'); r.op.ready = false; r.no = m.no | 0; r.ready = false; startFight({ kits: [{ ...r.op.kit }, myKit()], me: 1, online: true, no: r.no, match: /^[0-9a-f-]{36}$/.test(m.id) ? m.id : null }); }
 }
-function tryStart() { const r = room; if (!r?.host || !r.ready || !r.op?.ready || !r.op.kit || (G && !G.done)) return; r.no++; const kits = [myKit(), { ...r.op.kit }]; r.ready = false; r.op.ready = false; r.net.message({ k: 'go', no: r.no, guns: kits.map(k => k.weapon) }); startFight({ kits, me: 0, online: true, no: r.no }); }
+/* 방장이 서버에 싸움을 열고 시작을 알림 */
+async function tryStart() {
+  const r = room, ok = () => room === r && r?.host && r.ready && r.op?.ready && r.op.kit && !(G && !G.done); if (!ok() || r.opening) return; const o = r.op, g0 = gear(myKit()), g1 = gear(o.kit); r.opening = true; let id = null; try { id = await acct.open(o.uid); } catch (e) { console.warn('싸움을 서버에 못 엶', e.code, e.detail); } r.opening = false;
+  if (!ok() || r.op !== o || gear(myKit()) !== g0 || gear(o.kit) !== g1) return hello(); r.no++; const kits = [myKit(), { ...o.kit }]; r.ready = false; o.ready = false; r.net.message({ k: 'go', no: r.no, id, gear: [g0, g1] }); startFight({ kits, me: 0, online: true, no: r.no, match: id });
+}
 
 $('solo').onclick = () => { if (room) { dropRoom(); say('방에서 나왔어'); return; } const r = () => Math.random(), pick = a => a[r() * a.length | 0], l = {}; for (const k in F.LIST) l[k] = pick(listOf(k)); l.hairColor = '검정'; l.headSize = '보통'; startFight({ kits: [myKit(), validKit({ look: l, weapon: pick(GEAR), name: '' })], me: 0, bot: makeBot(1, 1) }); };
 $('online').onclick = () => { if (room) { room.ready = true; hello(); if (!room.op?.ready) say('준비 완료! 상대를 기다리는 중'); tryStart(); return; } if (!char && !GUEST) return askSure(); roomMsg(''); roomScreen(); };
@@ -141,9 +171,9 @@ let q = 0; $('quit').onclick = () => { if (performance.now() - q > 2500) { q = p
 $('rand').onclick = () => { const l = {}; for (const k in F.LIST) { const a = listOf(k); l[k] = a[Math.random() * a.length | 0]; } if (Math.random() < .6) l.acc = '없음'; if (Math.random() < .7) l.hairColor = '검정'; l.headSize = '보통'; const w = Object.values(WC); l.wearColor = w[Math.random() * w.length | 0]; look = validLook(l); maker.set(look, gun); keep(); opts(); };
 
 /* ---------- 정하기: 한 번뿐이라 못 바꾼다고 확실히 알림 ---------- */
-function askSure() { $('sureI').src = V.thumb(look, 'body'); $('sureL').textContent = `${look.hair} 머리 · ${look.wear}(${B.WEAR[look.wear].guard}) · ${look.build} 체형 · 지금 무기 ${gun}`; $('sureC').checked = false; $('sureYes').disabled = true; $('sureM').textContent = ''; show('sure'); }
+function askSure() { $('sureI').src = V.thumb(look, 'body'); $('sureL').textContent = `${look.hair} 머리 · ${look.wear}(${B.WEAR[look.wear].guard}) · ${look.build} 체형 · 무기 ${gun}. 시작 코인 1000으로 무기(600)랑 옷(400)을 사는 거야.`; $('sureC').checked = false; $('sureYes').disabled = true; $('sureM').textContent = ''; show('sure'); }
 $('sureC').onchange = () => $('sureYes').disabled = !$('sureC').checked; $('sureNo').onclick = () => show('make');
-$('sureYes').onclick = async () => { const n = $('name').value.trim(); if (!/^[가-힣a-zA-Z0-9]{1,6}$/.test(n)) return $('sureM').textContent = '이름은 한글, 영어, 숫자로 1~6글자야'; $('sureYes').disabled = true; $('sureM').textContent = '저장하는 중'; try { setChar(await acct.create(n, look, gun)); show('make'); say('정했어! 이제 무기만 바꿀 수 있어'); } catch (e) { console.warn('캐릭터 저장 실패', e.detail); $('sureM').textContent = e.message; if (e.code === 'has') enter(); else $('sureYes').disabled = !$('sureC').checked; } };
+$('sureYes').onclick = async () => { const n = $('name').value.trim(); if (!/^[가-힣a-zA-Z0-9]{1,6}$/.test(n)) return $('sureM').textContent = '이름은 한글, 영어, 숫자로 1~6글자야'; $('sureYes').disabled = true; $('sureM').textContent = '저장하는 중'; try { setChar(await acct.create(n, look, gun)); show('make'); say('정했어! 이제 친구랑 붙어 봐'); } catch (e) { console.warn('캐릭터 저장 실패', e.detail); $('sureM').textContent = e.message; if (e.code === 'has') enter(); else $('sureYes').disabled = !$('sureC').checked; } };
 function setChar(c) { char = c && { ...c, look: validLook(c.look) }; if (char) { look = char.look; gun = GEAR.includes(char.weapon) ? char.weapon : GEAR[0]; myName = char.name; } else { myName = ''; readDraft(); } maker.set(look, gun); maker.play('준비'); tab = 0; tabs(); opts(); }
 
 /* ---------- 로그인 ---------- */

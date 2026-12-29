@@ -59,6 +59,10 @@ h1 small{font-size:15px;font-family:var(--sm);background:var(--ink);color:#fff;b
 .sureB{display:grid;grid-template-columns:minmax(120px,220px) minmax(0,1fr);gap:16px;align-items:center;margin:12px 0}#sureI{width:100%;image-rendering:pixelated;background:#3f63c9;border-radius:10px}
 .warn{background:var(--y);border-radius:8px;padding:10px 12px}#sureL{font-size:15px;font-family:var(--sm);font-weight:400}.chk{display:flex;gap:10px;align-items:center;min-height:48px;font-size:18px;font-family:var(--pix)}.chk input{width:28px;height:28px;min-height:0;accent-color:var(--red)}
 
+#buyI{display:block;width:150px;margin:10px auto;image-rendering:pixelated;background:#3f63c9;border-radius:10px}#buyM{min-height:24px;margin:10px 0 0}
+.tag{display:inline-block;background:var(--ink);color:#fff;border-radius:4px;padding:1px 6px;margin-top:4px}
+.grid button.lock img{filter:grayscale(1) opacity(.55)}
+
 /* 싸움 */
 body[data-screen=fight]{overflow:hidden;background:#000}
 body[data-screen=fight] .app{display:block}body[data-screen=fight] header,body[data-screen=fight] .pan,body[data-screen=fight] .acts{display:none}
