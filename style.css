@@ -98,7 +98,7 @@ body[data-screen=fight] .stage{position:fixed;inset:0;height:auto;min-height:0}b
 .hp em{position:absolute;inset:0;font-style:normal;font-size:15px;font-family:var(--sm);line-height:20px;text-align:center;color:#fff;text-shadow:0 0 4px #000,0 2px 0 #000,0 0 2px #000}
 .ga{position:relative;height:14px;margin-top:4px;background:#22203a;border:2px solid #fff;border-radius:3px;width:70%}.side:not(.r) .ga{margin-left:auto}.side.r .ga{margin-right:auto}
 .ga i{position:absolute;inset:0;background:#6db7ff;transform-origin:0 0}.side:not(.r) .ga i{transform-origin:100% 0}
-.ga em{position:absolute;inset:-4px 0;font-style:normal;font-size:15px;font-family:var(--sm);text-align:center}.ga.full i{background:repeating-linear-gradient(90deg,#fff 0 6px,#6db7ff 6px 12px)}
+.ga em{position:absolute;inset:-4px 0;font-style:normal;font-size:15px;font-family:var(--sm);text-align:center}.ga.max i{background:repeating-linear-gradient(90deg,#fff 0 6px,#6db7ff 6px 12px)}
 .mid{font-size:18px;font-family:var(--pix);text-align:center;padding-top:2px;white-space:nowrap}
 #ping{position:absolute;top:86px;left:50%;transform:translateX(-50%);background:#000a;border-radius:6px;padding:3px 10px;font-size:15px;font-family:var(--sm);white-space:nowrap;pointer-events:none}
 #quit{position:absolute;top:88px;right:12px;background:#000a;border-radius:6px;min-height:40px;padding:0 12px;font-size:15px;font-family:var(--sm)}
