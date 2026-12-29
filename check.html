@@ -2,7 +2,7 @@
 <html lang="ko"><head><meta charset="utf-8"><title>연결 확인 (시험용)</title><meta name="robots" content="noindex,nofollow"><meta name="viewport" content="width=device-width,initial-scale=1">
 <style>body{font:17px/1.6 system-ui,sans-serif;margin:0;padding:20px;max-width:640px;color:#1c1b2e;background:#fff}h1{font-size:24px;margin:0 0 4px}li{margin:6px 0}button{font:inherit;font-weight:700;min-height:48px;padding:0 20px;border:0;border-radius:8px;background:#1c1b2e;color:#fff}</style></head><body>
 <h1>연결 확인</h1><p>이 와이파이에서 게임 서버에 붙는지 보는 화면이야. 로그인은 필요 없어.</p><ul id="o"></ul><p id="end" role="status">재는 중</p><button id="re" hidden>다시 재기</button>
-<script src="lib/three.min.js"></script><script>window.asset = u => u;</script><script src="lib/photon.js"></script><script src="lib/supabase.js"></script><script src="account.js"></script>
+<script src="lib/three.min.js?v=eb854986"></script><script>window.asset = u => u;</script><script src="lib/photon.js?v=f66d7d4c"></script><script src="lib/supabase.js?v=cff1c8bc"></script><script src="account.js?v=869b7272"></script>
 <script>
 const o = document.getElementById('o'), end = document.getElementById('end'), re = document.getElementById('re'), row = t => { const li = document.createElement('li'); li.textContent = t; o.append(li); return li; }, wait = ms => new Promise(r => setTimeout(r, ms));
 async function run() {
@@ -11,12 +11,12 @@ async function run() {
   try { const a = await window.Account.check(); a === 'username' ? row('○ 계정 서버: 됨') : bad('계정 서버: 대답이 이상함. ' + a); } catch (e) { bad('계정 서버: 못 닿음. ' + e.message); }
   let A, B; try {
     /* 한 기기가 두 명인 척하고 진짜 포톤 방에서 신호를 주고받음 */
-    let t = performance.now(); const got = []; let closed = ''; A = await PhotonTransport.open({ closed: m => closed = m, bytes: b => { const v = new DataView(b.buffer, b.byteOffset, b.byteLength); got.push(performance.now() - v.getFloat64(0)); } }); row(`○ 포톤 서울 서버: 붙음 (${((performance.now() - t) / 1000).toFixed(1)}초${A.port ? ', 443 포트로' : ''}, 열린 지역 ${A.regions.join(', ')})`);
+    let t = performance.now(); const got = []; let closed = ''; A = await PhotonTransport.open({ closed: m => closed = m, bytes: b => { const v = new DataView(b.buffer, b.byteOffset, b.byteLength); got.push(performance.now() - v.getFloat64(0)); } }); row(`${A.place === '서울' ? '○' : '△'} 포톤 ${A.place} 서버: 붙음 (${((performance.now() - t) / 1000).toFixed(1)}초${A.port ? ', 443 포트로' : ''}, 열린 지역 ${A.regions.join(', ')})`);
     B = await PhotonTransport.open({ closed: m => closed = m, bytes: b => B.bytes(b) }); const code = await A.create(); await B.join(code); row('○ 방 만들고 코드로 들어가기: 됨');
     const li = row('신호 재는 중'); let n = 0, last = performance.now(); const until = last + 12000; while (performance.now() < until && !closed) { const now = performance.now(), dt = (now - last) / 1000; last = now; A.begin(dt); B.begin(dt); if (n < 200) { const b = new Uint8Array(8); new DataView(b.buffer).setFloat64(0, performance.now()); if (A.bytes(b) !== false) n++; } A.end(); B.end(); await wait(33); }
-    if (closed) throw new Error(closed); got.sort((a, b) => a - b); if (!got.length) throw new Error('신호가 안 돌아옴'); const q = p => Math.round(got[Math.min(got.length - 1, got.length * p | 0)]); li.textContent = `○ 상대까지 왕복 딜레이: 보통 ${q(.5)}ms, 느릴 때 ${q(.95)}ms, 최고 ${Math.round(got.at(-1))}ms (${n}번 보내 ${got.length}번 돌아옴) · 서울 서버까지 ${A.rtt}ms`;
+    if (closed) throw new Error(closed); got.sort((a, b) => a - b); if (!got.length) throw new Error('신호가 안 돌아옴'); const q = p => Math.round(got[Math.min(got.length - 1, got.length * p | 0)]); li.textContent = `○ 상대까지 왕복 딜레이: 보통 ${q(.5)}ms, 느릴 때 ${q(.95)}ms, 최고 ${Math.round(got.at(-1))}ms (${n}번 보내 ${got.length}번 돌아옴) · ${A.place} 서버까지 ${A.rtt}ms`;
   } catch (e) { bad(`포톤: ${e.message} (${e.code || '오류'}${e.detail ? ', ' + e.detail : ''})`); } finally { A?.close(); B?.close(); }
-  end.textContent = good ? '다 됨' : '안 되는 게 있어. 이 화면을 찍어서 보여 줘'; re.hidden = false;
+  end.textContent = good ? (A?.place === '서울' ? '다 됨' : '되긴 하는데 서울 서버가 안 잡혀서 먼 서버로 붙었어') : '안 되는 게 있어. 이 화면을 찍어서 보여 줘'; re.hidden = false;
 }
 re.onclick = run; run();
 </script></body></html>

@@ -85,7 +85,7 @@ function hud(s, out, dt) {
   if (s.ph === 0) c = pt < B.RULE.readyTime - .55 ? `${s.round}판` : '시작!'; else if (ult >= 0) c = F.WEAPONS[s.kit[ult].weapon].skills.필살기; else if (s.ph === 2) c = s.last === 2 ? '둘 다 쓰러짐' : pt < 1 ? 'K.O.' : `${nameOf(s.last)} 승`; put('cl', c, v => $('call').textContent = v);
   /* 버튼: 이름, 남은 시간(숫자) */
   const dir = (sample.last & (K.L | K.R | K.D | K.U)) ? 1 : 0; put('sk', dir, v => $('kS').firstElementChild.textContent = G.skill[v]); const cd = (id, f, ready) => put(id, f > 0 ? (f / 60).toFixed(1) : ready, v => { const e = $(id); e.lastElementChild.textContent = v; e.classList.toggle('off', f > 0); }); cd('kS', dir ? p.c2 : p.c1, dir ? '방향+기술' : '기술'); cd('kG', p.cg, '방어'); put('kx', Math.floor(p.g), v => { $('kX').lastElementChild.textContent = v >= 100 ? '지금!' : v + '%'; $('kX').classList.toggle('off', v < 100); $('kX').classList.toggle('ready', v >= 100); });
-  if (G.online) { const t = G.play.stat, a = Math.round(t.rtt); put('pg', a + ':' + (performance.now() / 500 | 0), () => $('ping').textContent = a ? `딜레이 ${a}ms ${grade(a)} · 서울 서버 ${room?.net.rtt || '-'}ms` : '딜레이 재는 중'); } else put('pg', 'solo', () => $('ping').textContent = '혼자 연습 (딜레이 없음)');
+  if (G.online) { const t = G.play.stat, a = Math.round(t.rtt); put('pg', a + ':' + (performance.now() / 500 | 0), () => $('ping').textContent = a ? `딜레이 ${a}ms ${grade(a)} · ${room?.net.place || '포톤'} 서버 ${room?.net.rtt || '-'}ms` : '딜레이 재는 중'); } else put('pg', 'solo', () => $('ping').textContent = '혼자 연습 (딜레이 없음)');
 }
 const grade = a => a <= 80 ? '◎ 좋음' : a <= 150 ? '○ 할 만함' : '△ 느림';
 function finish(s) {
@@ -112,7 +112,7 @@ function dropRoom() { const r = room; room = null; r?.net?.close(); goButtons();
 function over(why) { stopFight(); dropRoom(); roomScreen(); roomMsg(why); }
 async function openRoom(host, code) {
   if (GUEST) return roomMsg('이 페이지에서는 포톤 연결이 막혀 있어. 여기선 혼자 연습만 돼.');
-  await acct.busy.catch(() => {}); for (const b of ['mkRoom', 'joinRoom']) $(b).disabled = true; roomMsg('서울 서버에 연결하는 중'); const r = { host, op: null, ready: true, no: 0 }; let mine = true; const live = () => mine && (room === r || !r.net);
+  await acct.busy.catch(() => {}); for (const b of ['mkRoom', 'joinRoom']) $(b).disabled = true; roomMsg('싸움 서버에 연결하는 중'); const r = { host, op: null, ready: true, no: 0 }; let mine = true; const live = () => mine && (room === r || !r.net);
   try {
     r.net = await Transport().open({ joined: () => { if (room === r) hello(); }, left: () => { if (room === r) { if (G?.done || !G) { r.op = null; } if (host && !G) { roomScreen(); roomMsg('친구가 나갔어. 방은 그대로 있어.'); } else over('상대가 나갔어'); } }, closed: m => { if (room === r) over(m); }, message: m => { if (room === r) onMessage(m); }, bytes: b => { if (room === r && G?.online) G.play.recv(b); } });
     if (screen !== 'room') { r.net.close(); return; } room = r; r.code = host ? await r.net.create() : (await r.net.join(code), code); if (room !== r) { r.net.close(); return; } roomMsg(host ? '' : '들어왔어. 상대를 기다리는 중'); roomScreen(); hello();
