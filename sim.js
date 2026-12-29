@@ -10,7 +10,7 @@ const KEY = { L: 1, R: 2, U: 4, D: 8, A: 16, S: 32, G: 64, X: 128 };
 const ST = { 준비: 0, 걷기: 1, 점프: 2, 공격: 3, 방어: 4, 맞음: 5, 넘어짐: 6, 어질: 7, 끝: 8, 이김: 9 };
 const MV = ['기본', '기술1', '기술2', '필살기'];
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v, fr = s => Math.round(s * FPS);
-const FIELDS = ['x', 'y', 'vx', 'vy', 'dir', 'hp', 'g', 'st', 't', 'len', 'mv', 'mask', 'con', 'sc', 'ms', 'inv', 'c1', 'c2', 'cg', 'combo', 'buf', 'bt', 'jb', 'pi', 'dn', 'air', 'win', 'seq', 'dm', 'dk', 'gx', 'ce', 'pr', 'hl'];
+const FIELDS = ['x', 'y', 'vx', 'vy', 'dir', 'hp', 'g', 'st', 't', 'len', 'mv', 'mask', 'con', 'sc', 'ms', 'inv', 'c1', 'c2', 'cg', 'combo', 'buf', 'bt', 'jb', 'pi', 'dn', 'air', 'win', 'seq', 'dm', 'dk', 'gx', 'ce', 'pr', 'hl', 'cr'];
 /* 남는 물건 칸: 0~3은 사람마다 2개(바닥, 나머지), 4와 5는 사람마다 되튕긴 것. k 종류(0 없음), t 생긴 뒤 시간, d 앞쪽 방향, n 맞힌 횟수나 벽에 튕긴 횟수, hc 다시 맞을 때까지, e 일이 생긴 횟수(소리용), w 벽에 튕긴 횟수, m 되튕긴 것의 피해 */
 const KIND = ['', ...Object.keys(OBJ)], OF = ['k', 't', 'x', 'y', 'vx', 'vy', 'd', 'n', 'hc', 'e', 'w', 'm'];
 const blank = () => { const o = {}; for (const k of OF) o[k] = 0; return o; };
@@ -82,7 +82,10 @@ function strike(s, a, h, o, od) {
   }
   if (o) { let k = 1; for (let i = 0; i < v.combo; i++) k *= R.comboCut; v.combo++; land(s, a, h, h.dmg * Math.max(R.comboMin, k) * cut, armor ? 2 : o.m ? 10 : 5, armor, od); return 1; }
   if (!p.con) { let k = 1; for (let i = 0; i < v.combo; i++) k *= R.comboCut; p.sc = Math.max(R.comboMin, k); v.combo++; }
-  if (h.far) { const [n, f, m] = h.far, d = Math.abs(v.x - p.x); cut *= d <= n ? 1 : d >= f ? m : 1 - (1 - m) * (d - n) / (f - n); }
+  if (h.far) { /* 멀수록 약함. 뒤에 값이 더 있으면 굳는 시간과 밀림도 줄고, 절반 넘게 멀면 안 넘어짐 */
+    const [n, f, m, st, kx] = h.far, d = Math.abs(v.x - p.x), q = Math.max(0, Math.min(1, (d - n) / (f - n))); cut *= 1 - (1 - m) * q;
+    if (st && q > 0) h = { ...h, stun: h.stun * (1 - (1 - st) * q), kx: h.kx * (1 - (1 - kx) * q), ky: q > .5 ? 0 : h.ky, down: q > .5 ? 0 : h.down };
+  }
   p.con = 1; land(s, a, h, h.dmg * p.sc * cut, armor ? 2 : h.dizzy ? 3 : 1, armor); return 1;
 }
 function land(s, a, h, dmg, kind, armor, dir = s.p[a].dir) {
@@ -177,8 +180,9 @@ function move(s, i) {
     if (G.heal && p.t === fr(G.at) && !escaped(p, G) && s.ph === 1) { const h = Math.min(G.heal, G.most - p.hl, W.hp - p.hp); if (h > 0) { p.hl += h; p.hp = Math.round((p.hp + h) * 10) / 10; p.hl = Math.round(p.hl * 10) / 10; } } /* 회복: 한 판에 채울 수 있는 양이 정해져 있고, 맞는 도중에 쓴 것으로는 못 채움 */
     if (p.t >= p.len) { set(p, ST.준비); p.vx = 0; p.combo = 0; }
   } else if (p.st === ST.맞음 || p.st === ST.어질) {
-    if (!p.air) p.vx *= .87; if (p.t >= p.len && !p.air) { if (p.dn) set(p, ST.넘어짐, fr(R.downTime)); else { set(p, ST.준비); p.combo = 0; } p.dn = 0; p.vx = 0; }
+    if (!p.air) p.vx *= .87; if (p.t >= p.len && !p.air) { if (p.dn) set(p, ST.넘어짐, fr(R.downTime)); else set(p, ST.준비); p.dn = 0; p.vx = 0; } /* 이어 맞은 수는 바로 안 지움(아래) */
   } else if (p.st === ST.넘어짐) { p.vx = 0; if (p.t >= p.len) { set(p, ST.준비); p.inv = fr(R.wakeSafe); p.combo = 0; } } else if (p.st === ST.끝 && !p.air) p.vx *= .85;
+  if (p.combo && p.st !== ST.맞음 && p.st !== ST.어질 && p.st !== ST.넘어짐) { if (++p.cr >= fr(R.comboLink)) { p.combo = 0; p.cr = 0; } } else p.cr = 0; /* 풀려나자마자 또 맞으면 이어 맞은 것으로 침. 벽에 몰고 점프 공격만 되풀이하는 것 막기 */
   if (p.air) { p.vy -= R.gravity * DT; p.y += p.vy * DT; if (p.y <= 0 && p.vy < 0) { p.y = 0; p.vy = 0; p.air = 0; if (p.st === ST.점프) { set(p, ST.준비); p.vx = 0; } else if (p.st === ST.공격 && p.mv === 0) { set(p, ST.준비); p.vx = 0; } } }
   p.x += p.vx * DT;
 }
