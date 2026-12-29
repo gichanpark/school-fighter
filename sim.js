@@ -5,12 +5,12 @@
    ============================================================ */
 (function (g) {
 'use strict';
-const { RULE: R, WEAR, GUARD, MOVES } = g.BAL, FPS = 60, DT = 1 / FPS;
+const { RULE: R, WEAR, GUARD, ESCAPE, MOVES } = g.BAL, FPS = 60, DT = 1 / FPS;
 const KEY = { L: 1, R: 2, U: 4, D: 8, A: 16, S: 32, G: 64, X: 128 };
 const ST = { 준비: 0, 걷기: 1, 점프: 2, 공격: 3, 방어: 4, 맞음: 5, 넘어짐: 6, 어질: 7, 끝: 8, 이김: 9 };
 const MV = ['기본', '기술1', '기술2', '필살기'];
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v, fr = s => Math.round(s * FPS);
-const FIELDS = ['x', 'y', 'vx', 'vy', 'dir', 'hp', 'g', 'st', 't', 'len', 'mv', 'mask', 'con', 'sc', 'ms', 'inv', 'c1', 'c2', 'cg', 'combo', 'buf', 'bt', 'jb', 'pi', 'dn', 'air', 'win', 'seq', 'dm', 'dk', 'gx'];
+const FIELDS = ['x', 'y', 'vx', 'vy', 'dir', 'hp', 'g', 'st', 't', 'len', 'mv', 'mask', 'con', 'sc', 'ms', 'inv', 'c1', 'c2', 'cg', 'combo', 'buf', 'bt', 'jb', 'pi', 'dn', 'air', 'win', 'seq', 'dm', 'dk', 'gx', 'ce'];
 const TOP = ['f', 'ph', 'pt', 'round', 'hs', 'fz', 'fw', 'last', 'over'];
 
 /* 동작이 앞으로 가는 거리. weapons3d.js의 slide와 같은 식 */
@@ -36,6 +36,10 @@ function reset(s) {
   s.ph = 0; s.pt = 0; s.round++; s.hs = 0; s.fz = 0; s.last = -1;
 }
 
+/* 맞는 도중에 방어를 쓸 수 있는지 */
+function escape(s, i) { const p = s.p[i], q = s.p[1 - i]; return p.st === ST.맞음 && !p.air && !p.ce && p.t >= fr(ESCAPE.wait) && !(q.st === ST.공격 && q.mv === 3 && q.con); }
+function guard(s, i, dirKey) { const p = s.p[i], G = GUARD[WEAR[s.kit[i].wear].guard]; set(p, ST.방어, fr(G.len)); p.cg = fr(G.cool); p.con = 0; p.buf = 0; p.bt = 0; p.gx = dirKey || -p.dir; p.vx = 0; }
+
 function begin(s, i, mv) {
   const p = s.p[i], q = s.p[1 - i], w = s.kit[i].weapon, m = MOVES[w][MV[mv]], d = (q.x - p.x) * (q.x > p.x ? 1 : -1);
   if (!p.air && q.x !== p.x) p.dir = q.x > p.x ? 1 : -1;
@@ -48,18 +52,19 @@ function begin(s, i, mv) {
 /* 맞음 처리. a = 때린 쪽 번호 */
 function strike(s, a, h) {
   const p = s.p[a], v = s.p[1 - a], safe = v.inv > 0 || v.st === ST.넘어짐 || v.st === ST.끝 || (v.dn && v.combo > R.comboDown && !p.con); if (safe) return 0;
-  let cut = 1;
+  let cut = 1, armor = false;
   if (v.st === ST.방어) {
     const G = GUARD[WEAR[s.kit[1 - a].wear].guard], on = v.t >= fr(G.on[0]) && v.t < fr(G.on[1]);
     if (on && G.dist) return 0;
     if (on && G.dmg) { /* 반격 */
       v.con = 1; v.inv = Math.max(v.inv, 22); v.g = Math.min(R.gaugeMax, v.g + 10); s.hs = Math.max(s.hs, 9);
-      const d = (v.x - p.x) * p.dir; if (d < 4.6 && p.inv <= 0) { v.dir = p.x > v.x ? 1 : -1; land(s, 1 - a, { dmg: G.dmg, stun: G.stun, kx: G.kx, ky: G.ky }, G.dmg, 4); } return 2;
+      const d = (v.x - p.x) * p.dir; if (d < 4.6 && p.inv <= 0) { v.dir = p.x > v.x ? 1 : -1; const esc = v.ce > fr(ESCAPE.cool - G.len); land(s, 1 - a, { dmg: G.dmg, stun: esc ? .3 : G.stun, kx: G.kx, ky: esc ? 0 : G.ky }, esc ? G.dmg * ESCAPE.hit : G.dmg, 4); } return 2;
     }
-    if (on && G.cut) cut = G.cut;
+    if (on && G.cut) { cut = G.cut; armor = true; }
   }
   if (!p.con) { let k = 1; for (let i = 0; i < v.combo; i++) k *= R.comboCut; p.sc = Math.max(R.comboMin, k); v.combo++; }
-  p.con = 1; land(s, a, h, h.dmg * p.sc * cut, cut < 1 ? 2 : h.dizzy ? 3 : 1, cut < 1); return 1;
+  if (h.far) { const [n, f, m] = h.far, d = Math.abs(v.x - p.x); cut *= d <= n ? 1 : d >= f ? m : 1 - (1 - m) * (d - n) / (f - n); }
+  p.con = 1; land(s, a, h, h.dmg * p.sc * cut, armor ? 2 : h.dizzy ? 3 : 1, armor); return 1;
 }
 function land(s, a, h, dmg, kind, armor) {
   const p = s.p[a], v = s.p[1 - a]; dmg = Math.min(v.hp, Math.round(dmg * 10) / 10);
@@ -72,7 +77,7 @@ function land(s, a, h, dmg, kind, armor) {
   v.vx = dir * h.kx; let up = h.ky || 0; if (air && up < 5) up = 5; if (v.combo >= R.comboDown && up < 7) up = 7; if (up) { v.vy = up; v.air = 1; }
   if (v.x < p.x) v.dir = 1; else if (v.x > p.x) v.dir = -1;
   const dn = h.down || air || v.combo >= R.comboDown ? 1 : 0;
-  set(v, h.dizzy && !air ? ST.어질 : ST.맞음, fr(h.stun)); v.dn = dn; v.buf = 0; v.bt = 0;
+  set(v, h.dizzy && !air ? ST.어질 : ST.맞음, fr(h.stun)); v.dn = dn; if (v.buf !== 5) { v.buf = 0; v.bt = 0; } /* 맞기 직전에 누른 방어는 살려 둠 */
 }
 
 /* 이번 프레임에 맞는지. 시간이 겹치고 범위가 닿으면 한 번만 맞음 */
@@ -94,6 +99,7 @@ function control(s, i, inp) {
   if (edge & KEY.X) { p.buf = 4; p.bt = fr(R.buffer); } else if (edge & KEY.S) { p.buf = inp & (KEY.L | KEY.R | KEY.D | KEY.U) ? 3 : 2; p.bt = fr(R.buffer); } else if (edge & KEY.G) { p.buf = 5; p.bt = fr(R.buffer); } else if (edge & KEY.A) { p.buf = 1; p.bt = fr(R.buffer); }
   if (edge & KEY.U && p.buf !== 3) p.jb = fr(R.buffer);
   if (s.hs > 0) return;
+  if (p.buf === 5 && p.bt > 0 && escape(s, i)) { if (q.x !== p.x) p.dir = q.x > p.x ? 1 : -1; guard(s, i, dirKey); p.ce = fr(ESCAPE.cool); p.dn = 0; return; }
   const ground = !p.air;
   if (free(p) || (p.st === ST.공격 && p.con && p.mv === 0 && ground && p.t >= fr(MOVES[w].기본.chain ?? 9))) {
     const chain = p.st === ST.공격;
@@ -103,7 +109,7 @@ function control(s, i, inp) {
       if (p.buf === 3 && !p.c2) return begin(s, i, 2);
       if (p.buf === 2 && !p.c1) return begin(s, i, 1);
       if (p.buf === 1 && !chain) { begin(s, i, 0); if (dirKey === p.dir) p.vx = p.dir * R.stepIn; else p.vx = 0; return; }
-      if (p.buf === 5 && !p.cg && !chain) { const G = GUARD[W.guard]; set(p, ST.방어, fr(G.len)); p.cg = fr(G.cool); p.con = 0; p.bt = 0; p.gx = dirKey || -p.dir; p.vx = 0; return; }
+      if (p.buf === 5 && !p.cg && !chain) return guard(s, i, dirKey);
     }
     if (chain) return;
     if (p.jb > 0) { p.jb = 0; set(p, ST.점프); p.air = 1; p.vy = R.jump; p.vx = dirKey * R.airWalk * W.speed; return; }
@@ -116,14 +122,14 @@ function control(s, i, inp) {
 
 function move(s, i) {
   const p = s.p[i], w = s.kit[i].weapon, W = WEAR[s.kit[i].wear]; p.t++;
-  for (const k of ['inv', 'c1', 'c2', 'cg', 'bt', 'jb']) if (p[k] > 0) p[k]--;
+  for (const k of ['inv', 'c1', 'c2', 'cg', 'ce', 'bt', 'jb']) if (p[k] > 0) p[k]--;
   if (p.st === ST.공격) {
     const m = MOVES[w][MV[p.mv]], tr = TRACK(w, MV[p.mv]);
     if (tr) p.x += (slide(tr, p.t * DT) - slide(tr, (p.t - 1) * DT)) * p.ms * p.dir;
     if (!p.air && p.t > fr(R.stepTime)) p.vx = 0;
     if (p.t >= p.len && !p.air) set(p, ST.준비);
   } else if (p.st === ST.방어) {
-    const G = GUARD[W.guard]; if (G.dist) { const n = fr(G.on[1]); p.vx = p.t <= n ? p.gx * G.dist / n * FPS : 0; } if (p.t >= p.len) { set(p, ST.준비); p.vx = 0; }
+    const G = GUARD[W.guard]; if (G.dist) { const n = fr(G.on[1]); p.vx = p.t <= n ? p.gx * G.dist / n * FPS : 0; } if (p.t >= p.len) { set(p, ST.준비); p.vx = 0; p.combo = 0; }
   } else if (p.st === ST.맞음 || p.st === ST.어질) {
     if (!p.air) p.vx *= .87; if (p.t >= p.len && !p.air) { if (p.dn) set(p, ST.넘어짐, fr(R.downTime)); else { set(p, ST.준비); p.combo = 0; } p.dn = 0; p.vx = 0; }
   } else if (p.st === ST.넘어짐) { p.vx = 0; if (p.t >= p.len) { set(p, ST.준비); p.inv = fr(R.wakeSafe); p.combo = 0; } } else if (p.st === ST.끝 && !p.air) p.vx *= .85;
@@ -159,5 +165,5 @@ function step(s, i0, i1) {
   }
   return s;
 }
-g.SIM = { create, step, clone, hash, KEY, ST, MV, FPS, slide, TRACK, fr };
+g.SIM = { escape, create, step, clone, hash, KEY, ST, MV, FPS, slide, TRACK, fr };
 })(typeof globalThis !== 'undefined' ? globalThis : window);

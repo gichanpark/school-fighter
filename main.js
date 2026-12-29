@@ -3,7 +3,7 @@
    ============================================================ */
 {
 const $ = i => document.getElementById(i), F = window.CF, B = window.BAL, S = window.SIM, V = window.VIEW, K = S.KEY, ST = S.ST;
-const VERSION = 2, STEP = 1000 / 60;
+const VERSION = 4, STEP = 1000 / 60;
 const WC = { 기본: '', 하양: '#eef0f5', 검정: '#3a3f4e', 빨강: '#b83a30', 초록: '#2f7a4d', 노랑: '#e0ae34', 하늘: '#6f9fd8' };
 const DEF = { hair: '단정한', face: '기본', eyes: '기본', brows: '일자', mouth: '다문', glasses: '없음', acc: '없음', skin: '보통', hairColor: '검정', wear: '교복', wearColor: '', build: '보통', headSize: '보통' };
 const GEAR = Object.keys(B.MOVES), WEARS = Object.keys(B.WEAR);
@@ -84,7 +84,7 @@ function hud(s, out, dt) {
   const p = s.p[G.me], ult = s.fz > 0 ? 1 - s.fw : -1, pt = s.pt / 60; put('rd', s.round, v => { $('rnd').textContent = v + '판'; if (s.p.every(p => p.win === B.RULE.roundsToWin - 1)) window.Music.play('final'); }); let c = '';
   if (s.ph === 0) c = pt < B.RULE.readyTime - .55 ? `${s.round}판` : '시작!'; else if (ult >= 0) c = F.WEAPONS[s.kit[ult].weapon].skills.필살기; else if (s.ph === 2) c = s.last === 2 ? '둘 다 쓰러짐' : pt < 1 ? 'K.O.' : `${nameOf(s.last)} 승`; put('cl', c, v => $('call').textContent = v);
   /* 버튼: 이름, 남은 시간(숫자) */
-  const dir = (sample.last & (K.L | K.R | K.D | K.U)) ? 1 : 0; put('sk', dir, v => $('kS').firstElementChild.textContent = G.skill[v]); const cd = (id, f, ready) => put(id, f > 0 ? (f / 60).toFixed(1) : ready, v => { const e = $(id); e.lastElementChild.textContent = v; e.classList.toggle('off', f > 0); }); cd('kS', dir ? p.c2 : p.c1, dir ? '방향+기술' : '기술'); cd('kG', p.cg, '방어'); put('kx', Math.floor(p.g), v => { $('kX').lastElementChild.textContent = v >= 100 ? '지금!' : v + '%'; $('kX').classList.toggle('off', v < 100); $('kX').classList.toggle('ready', v >= 100); });
+  const dir = (sample.last & (K.L | K.R | K.D | K.U)) ? 1 : 0; put('sk', dir, v => $('kS').firstElementChild.textContent = G.skill[v]); const cd = (id, f, ready) => put(id, f > 0 ? (f / 60).toFixed(1) : ready, v => { const e = $(id); e.lastElementChild.textContent = v; e.classList.toggle('off', f > 0); }); cd('kS', dir ? p.c2 : p.c1, dir ? '방향+기술' : '기술'); { const st = p.st, esc = S.escape(s, G.me), hurt = st === ST.맞음 || st === ST.어질 || st === ST.넘어짐; cd('kG', hurt ? (esc ? 0 : p.ce) : p.cg, esc ? '지금!' : '방어'); put('kgr', esc, v => $('kG').classList.toggle('ready', v)); } put('kx', Math.floor(p.g), v => { $('kX').lastElementChild.textContent = v >= 100 ? '지금!' : v + '%'; $('kX').classList.toggle('off', v < 100); $('kX').classList.toggle('ready', v >= 100); });
   if (G.online) { const t = G.play.stat, a = Math.round(t.rtt); put('pg', a + ':' + (performance.now() / 500 | 0), () => $('ping').textContent = a ? `딜레이 ${a}ms ${grade(a)} · ${room?.net.place || '포톤'} 서버 ${room?.net.rtt || '-'}ms` : '딜레이 재는 중'); } else put('pg', 'solo', () => $('ping').textContent = '혼자 연습 (딜레이 없음)');
 }
 const grade = a => a <= 80 ? '◎ 좋음' : a <= 150 ? '○ 할 만함' : '△ 느림';

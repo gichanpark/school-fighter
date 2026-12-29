@@ -36,7 +36,7 @@ class Netplay {
   }
   flush(force) {
     const a = this.inp[this.me], n = a.length - this.sent; let changed = false; for (let i = this.sent; i < a.length; i++) if (a[i] !== a[i - 1]) changed = true;
-    if (!force && !changed && ++this.quiet < 3) return; if (force && !n && ++this.quiet < 10) return; this.quiet = 0;
+    if (!force && !changed && ++this.quiet < 2) return; if (force && !n && ++this.quiet < 10) return; this.quiet = 0;
     const c = Math.min(n, 120), [b, v] = this.pack(T.INPUT, 10 + c); v.setUint32(2, this.sent); b[6] = c; v.setUint32(7, this.F); v.setInt8(11, Math.max(-127, Math.min(127, Math.round(this.gap || 0)))); for (let i = 0; i < c; i++) b[12 + i] = a[this.sent + i];
     if (this.out(b)) this.sent += c;
   }
