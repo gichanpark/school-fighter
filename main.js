@@ -93,7 +93,7 @@ function finish(s) {
 }
 let last = 0;
 function loop(now) {
-  requestAnimationFrame(loop); const dt = Math.min(.1, Math.max(0, (now - last) / 1000)); last = now; const net = room?.net; if (net) try { net.begin(dt); } catch (e) { console.warn(e); }
+  requestAnimationFrame(loop); const dt = Math.min(.1, Math.max(0, (now - last) / 1000)); last = now; const net = room?.net; if (net && room.code && (!G || G.done) && now - (room.hiAt || 0) > 1000) { room.hiAt = now; hello(); } if (net) try { net.begin(dt); } catch (e) { console.warn(e); }
   if (screen === 'fight' && G) {
     const P = G.play; G.acc = Math.min(G.acc + dt * 1000 * P.speed, STEP * 6); let ok = true;
     while (G.acc >= STEP) { const v = sample(); sample.last = v; const inp = G.auto ? G.auto(P.state) : v; if (!G.online) { const f = P.F + B.RULE.inputDelay, b = G.bot ? G.bot(P.state) : 0; P.inp[1 - G.me][f] = b; P.opLast = f; } if (!P.advance(inp)) { tapped |= v & 240; G.acc = 0; ok = false; break; } G.acc -= STEP; }
@@ -118,7 +118,7 @@ async function openRoom(host, code) {
     if (screen !== 'room') { r.net.close(); return; } room = r; r.code = host ? await r.net.create() : (await r.net.join(code), code); if (room !== r) { r.net.close(); return; } roomMsg(host ? '' : '들어왔어. 상대를 기다리는 중'); roomScreen(); hello();
   } catch (e) { console.warn('방 열기 실패', e.code, e.detail); mine = false; if (room === r) room = null; r.net?.close(); if (screen === 'room') { roomScreen(); roomMsg(`${e.message}. 다시 눌러 봐. (${e.code || '오류'})`); } }
 }
-/* 서로 계정 번호만 알려 주고, 모습과 이름은 각자 서버에서 불러옴. 상대를 다 불러온 뒤에만 준비됐다고 함 */
+/* 싸우는 중이 아니면 1초마다 다시 보냄(하나 놓쳐도 이어지게). 서로 계정 번호만 알려 주고, 모습과 이름은 각자 서버에서 불러옴. 상대를 다 불러온 뒤에만 준비됐다고 함 */
 const hello = async () => { const r = room; if (!r?.code) return; await acct.busy.catch(() => {}); if (room === r) r.net.message({ k: 'hi', v: VERSION, uid: acct.uid, weapon: gun, ready: !!r.ready && !!r.op?.kit, no: r.no }); };
 async function onMessage(m) {
   if (!m || typeof m !== 'object') return; const r = room;
