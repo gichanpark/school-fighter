@@ -4,7 +4,7 @@
 <meta name="robots" content="noindex,nofollow">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes">
-<script>window.FORCE_PHONE=parent.PHONE(window);window.HOOK=1</script><script src="fit.js?v=1798612588755"></script><link rel="stylesheet" href="style.css?v=1798612588755">
+<script>window.FORCE_PHONE=parent.PHONE(window);window.HOOK=1</script><script src="fit.js?v=1798612732092"></script><link rel="stylesheet" href="style.css?v=1798612732092">
 </head><body data-screen="make">
 <div class="app">
 <header><h1>영일고 격투 <small>시험용</small></h1><b id="whoami"></b><span id="msg" role="status"></span><button class="tool" id="admin" hidden>관리자 메뉴</button><button class="tool alt" id="mail" hidden>우편</button><button class="tool alt" id="news" hidden>공지</button><button class="tool alt" id="rand">무작위</button><button class="tool alt" id="out" hidden>로그아웃</button><button class="tool" id="snd">소리 켜짐</button></header>
@@ -92,5 +92,5 @@ if(n==='admin_mail'){S.mails.push({id:S.mails.length+1,to:a.p_all?'*':a.p_target
 if(n==='admin_notice'){S.notices.unshift({id:S.notices.length+1,title:a.p_title,body:a.p_body,at:now});return 1}if(n==='admin_usage')return{total:4,rows:[{kind:'wear',name:'교복',n:5,users:2,wins:2},{kind:'weapon',name:'의자',n:3,users:2,wins:1}]};if(n==='admin_matches')return[{at:now,done:now,a:'t_a',b:'t_b',aw:'의자',ac:'교복',bw:'교과서',bc:'체육복',win:'a',wcoins:100,lcoins:30,why:null,sent:2},{at:now,done:now,a:'t_a',b:'t_b',aw:null,ac:null,bw:null,bc:null,win:null,wcoins:0,lcoins:0,why:'differ',sent:2},{at:now,done:null,a:'t_a',b:'t_b',aw:'의자',ac:'교복',bw:'교과서',bc:'체육복',win:null,sent:1}];
 if(n==='admin_flags')return{farm:[{day:'2026-12-30',w:'t_a',l:'t_b',n:6}],differ:[]};if(n==='admin_user')return{last:now,games:[{at:now,op:'t_b',win:true,got:100,why:null}],mails:[],takes:[]};if(n==='admin_sent')return S.mails.map(m=>({...m,to:m.to==='*'?null:name(m.to),got:m.got.length}));if(n==='admin_logs')return[{who:'t_a',act:'mail',target:'*',detail:{coins:5,items:[]},at:now}];return null}
 async fighter(u){const c=db.chars[u];return c?{name:c.name,look:{...c.look},weapon:c.weapon}:null}};
-;window.BACKEND=backend();window.DB=db}</script><script src="../lib/photon.js"></script><script src="../lib/supabase.js"></script><script src="../account.js"></script><script src="music.js?v=1798612588755"></script><script src="menus.js?v=1798612588755"></script><script src="view.js?v=1798612588755"></script><script src="main.js?v=1798612588755"></script>
+;window.BACKEND=backend();window.DB=db}</script><script src="../lib/photon.js"></script><script src="../lib/supabase.js"></script><script src="../account.js"></script><script src="music.js?v=1798612732092"></script><script src="menus.js?v=1798612732092"></script><script src="view.js?v=1798612732092"></script><script src="main.js?v=1798612732092"></script>
 <script>addEventListener("load",()=>setTimeout(()=>parent.SCENE(window),300))</script></body></html>
