@@ -14,7 +14,7 @@ window.SCENE=async w=>{const S=w.frameElement.dataset.s;const d=w.document,$=i=>
  if(S==='mail')return c('mail');if(S==='admin')return c('admin');if(S==='adminlow'){c('admin');await wait(600);$('win').scrollTop=1e6;$('winC').scrollTop=1e6;return}
  if(S==='room')return c('online');if(S==='wait'){c('online');w.DuoTransport={open:async()=>({create:async()=>'4821',close(){},message(){},begin(){},end(){},bytes(){}})};c('mkRoom');return}
  if(S==='sorry')return w.Fit.sorry('이 기기에서 3D 화면을 못 켰어','Error creating WebGL context.');
- c('solo');if(S==='vs'){return}await wait(4500);w.__game.auto(w.makeBot(0,1));if(S==='fight')return;
+ if(S==='vs')w.Menus.Loading.hide=()=>{};c('solo');if(S==='vs'){return}await wait(4500);w.__game.auto(w.makeBot(0,1));if(S==='fight')return;
  if(S==='end'){const s=w.__game.state;const t=setInterval(()=>{const g=w.__game;if(!$('end').hidden){clearInterval(t);$('endN').textContent='2 대 1\n연결: 패드끼리 바로 60%, 나머지는 도쿄 서버 거쳐서\n상대까지 왕복 딜레이: 보통 92ms, 느릴 때 140ms, 최고 210ms\n멈춰서 기다린 시간: 0.3초 (2번)';$('endC').hidden=false;$('endC').textContent='+100코인! 지금 1330코인';return}g.play.state.p[1].hp=Math.min(g.play.state.p[1].hp,1)},200)}
  }catch(e){d.title='ERR '+e.message;const p=document.createElement('b');p.textContent='ERR '+e.stack;document.body.prepend(p)}};
 fetch('game.html?'+Date.now()).then(r=>r.text()).then(h=>{for(const z of Z)for(const S of SS){const[W,H]=z.split('x').map(Number),b=document.createElement('div'),f=document.createElement('iframe');f.width=W;f.height=H;f.dataset.s=S;b.ariaHidden='true';f.tabIndex=-1;f.srcdoc=h;b.append(z+' '+S,f);document.body.append(b)}});

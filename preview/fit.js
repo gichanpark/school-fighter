@@ -8,17 +8,17 @@
    오래된 브라우저에서도 이 파일은 읽혀야 해서 옛 문법으로만 씀
    ============================================================ */
 (function () {
-  var d = document.documentElement, st = d.style, vv = window.visualViewport, typing = false, up = false, baseW = 0, kbSeen = false, was = '';
+  var d = document.documentElement, st = d.style, vv = window.visualViewport, typing = false, up = false, baseW = 0, baseH = 0, kbSeen = false, was = '';
   var F = window.Fit = { turn: false, phone: false, w: 0, h: 0, top: 0 };
   function isPhone() { if (window.FORCE_PHONE !== undefined) return window.FORCE_PHONE; var touch = navigator.maxTouchPoints > 0 || 'ontouchstart' in window; return touch && !!window.matchMedia && matchMedia('(any-pointer:coarse)').matches && Math.min(screen.width, screen.height) < 600; }
   function text(e) { return !!e && !e.readOnly && (e.tagName === 'TEXTAREA' || (e.tagName === 'INPUT' && !/^(checkbox|radio|button|submit)$/.test(e.type))); }
   function fit() {
     var iw = window.innerWidth, ih = window.innerHeight, p = F.phone = isPhone(), w = iw, h = ih, top = 0;
     /* 글 쓰는 중엔 키보드 때문에 높이가 줄어서 가로로 착각할 수 있음. 폭이 바뀔 때만 다시 정함 */
-    if (!typing || Math.abs(iw - baseW) > 40) { up = ih > iw; baseW = iw; }
+    if (!typing || Math.abs(iw - baseW) > 40) { up = ih > iw; if (typing) { baseH = 0; kbSeen = false; } baseW = iw; }
     F.turn = p && up && !typing;
     if (F.turn) { w = ih; h = iw; } else if (p && typing && vv && vv.scale < 1.05) { w = vv.width; h = vv.height; top = vv.offsetTop; }
-    if (p && typing && vv) { if (vv.height < screenH() * .75) kbSeen = true; else if (kbSeen) { kbSeen = false; F.done(); } } /* 키보드만 내렸을 때도 가로로 돌아감 */
+    if (p && typing && vv && baseH) { if (vv.height < baseH - 120) kbSeen = true; else if (kbSeen && vv.height > baseH - 60) { kbSeen = false; F.done(); } } /* 키보드만 내렸을 때도 가로로 돌아감 */
     F.w = w; F.h = h; F.top = top;
     var c = { phone: p, turn: F.turn, typing: p && typing, tall: h >= w, w760: w <= 760, w700: w <= 700, w520: w <= 520, h480: h <= 480 };
     for (var k in c) d.classList[c[k] ? 'add' : 'remove'](k);
@@ -26,13 +26,12 @@
     else ['--w', '--h', '--vw', '--vh', '--top', '--iw'].forEach(function (n) { st.removeProperty(n); });
     var now = [F.turn, w, h].join(); if (now !== was) { was = now; if (F.changed) F.changed(); }
   }
-  function screenH() { return up ? Math.max(screen.width, screen.height) : Math.min(screen.width, screen.height); }
   /* 손가락 자리 -> 돌린 화면 안의 자리 */
   F.at = function (e) { return F.turn ? [e.clientY, window.innerWidth - e.clientX] : [e.clientX, e.clientY - F.top]; };
   F.done = function () { if (F.phone && text(document.activeElement)) document.activeElement.blur(); };
   function show() { var e = document.activeElement; if (typing && text(e) && e.scrollIntoView) e.scrollIntoView({ block: 'center' }); }
-  document.addEventListener('focusin', function (e) { if (!F.phone || !text(e.target)) return; if (!typing) kbSeen = false; typing = true; setTimeout(function () { if (!text(document.activeElement)) return; fit(); show(); }, 50); setTimeout(show, 500); });
-  document.addEventListener('focusout', function () { if (typing) setTimeout(function () { if (text(document.activeElement)) return; typing = false; fit(); }, 300); }); /* 바로 돌리면 누르려던 버튼이 도망감 */
+  document.addEventListener('focusin', function (e) { if (!F.phone || !text(e.target)) return; if (!typing) { kbSeen = false; baseH = vv ? vv.height : 0; } typing = true; setTimeout(function () { if (!text(document.activeElement)) return; fit(); show(); }, 50); setTimeout(show, 500); });
+  document.addEventListener('focusout', function () { if (typing) setTimeout(function () { if (text(document.activeElement)) return; typing = false; window.scrollTo(0, 0); fit(); }, 300); }); /* 바로 돌리면 누르려던 버튼이 도망감 */
   /* 안드로이드: 전체 화면으로 바꾸고 진짜 가로로 잠금. 글 쓰는 화면에서는 안 함(전체 화면에선 키보드가 글칸을 가릴 수 있음) */
   function full() { return document.fullscreenElement || document.webkitFullscreenElement; }
   F.leave = function () { if (F.phone && full()) try { var r = document.exitFullscreen(); if (r && r.catch) r.catch(function () {}); } catch (e) {} };
