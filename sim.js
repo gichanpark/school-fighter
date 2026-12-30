@@ -5,12 +5,13 @@
    ============================================================ */
 (function (g) {
 'use strict';
-const { RULE: R, WEAR, GUARD, ESCAPE, MOVES, OBJ, setOf } = g.BAL, FPS = 60, DT = 1 / FPS;
+const { RULE: R, WEAR, GUARD, ESCAPE, MOVES, MAG, OBJ, setOf } = g.BAL, FPS = 60, DT = 1 / FPS;
 const KEY = { L: 1, R: 2, U: 4, D: 8, A: 16, S: 32, G: 64, X: 128 };
 const ST = { 준비: 0, 걷기: 1, 점프: 2, 공격: 3, 방어: 4, 맞음: 5, 넘어짐: 6, 어질: 7, 끝: 8, 이김: 9 };
 const MV = ['기본', '기술1', '기술2', '필살기'];
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v, fr = s => Math.round(s * FPS);
-const FIELDS = ['x', 'y', 'vx', 'vy', 'dir', 'hp', 'g', 'st', 't', 'len', 'mv', 'mask', 'con', 'sc', 'ms', 'inv', 'c1', 'c2', 'cg', 'combo', 'buf', 'bt', 'jb', 'pi', 'dn', 'air', 'win', 'seq', 'dm', 'dk', 'gx', 'ce', 'pr', 'hl', 'cr', 'zt', 'zn', 'ze'];
+const FIELDS = ['x', 'y', 'vx', 'vy', 'dir', 'hp', 'g', 'st', 't', 'len', 'mv', 'mask', 'con', 'sc', 'ms', 'inv', 'c1', 'c2', 'cg', 'combo', 'buf', 'bt', 'jb', 'pi', 'dn', 'air', 'win', 'seq', 'dm', 'dk', 'gx', 'ce', 'pr', 'hl', 'cr', 'zt', 'zn', 'ze', 'mi', 'mk', 'mk2', 'rl'];
+/* 차례로 바뀌는 무기(balance.js의 MAG): mi 다음에 쓸 것(n이면 빈 것), mk mk2 지금 동작이 쓰는 첫째와 둘째(없으면 -1), rl 장전이 끝날 때까지 */
 /* 세트 효과: zt 남은 시간, zn 이번 판에 쓴 양, ze 효과가 나온 횟수(화면용). 짝과 숫자는 balance.js의 SETS. kit에 noset이 있으면 끔(승률 재기용) */
 const NONE = {}, zet = (s, i) => { const k = s.kit[i]; return !k.noset && setOf(k.weapon, k.wear) || NONE; };
 /* 남는 물건 칸: 0~3은 사람마다 2개(바닥, 나머지), 4와 5는 사람마다 되튕긴 것. k 종류(0 없음), t 생긴 뒤 시간, d 앞쪽 방향, n 맞힌 횟수나 벽에 튕긴 횟수, hc 다시 맞을 때까지, e 일이 생긴 횟수(소리용), w 벽에 튕긴 횟수, m 되튕긴 것의 피해 */
@@ -50,6 +51,7 @@ function begin(s, i, mv) {
   const p = s.p[i], q = s.p[1 - i], w = s.kit[i].weapon, m = MOVES[w][MV[mv]], d = (q.x - p.x) * (q.x > p.x ? 1 : -1);
   if (!p.air && q.x !== p.x) p.dir = q.x > p.x ? 1 : -1;
   set(p, ST.공격, fr(m.end)); p.mv = mv; p.mask = 0; p.con = 0; p.pr = 0; p.sc = 1; p.ms = 1; p.buf = 0; p.bt = 0;
+  const g = MAG[w]; if (g) { if (mv === 3) { p.mi = 0; p.rl = 0; } p.mk = p.mi; p.mk2 = p.mi + 1 < g.n ? p.mi + 1 : -1; }
   if (m.chase) { const tr = TRACK(w, MV[mv]), k = (d + m.chase[0]) / tr[tr.length - 1][1]; if (k <= m.chase[1]) p.ms = k; }
   if (mv === 1 || mv === 2) p[mv === 1 ? 'c1' : 'c2'] = fr(m.cool * (zet(s, i).cool || 1));
   if (mv === 3) { p.g = 0; s.fz = fr(m.freeze); s.fw = 1 - i; p.inv = Math.max(p.inv, s.fz + 4); }
@@ -117,7 +119,7 @@ function reach(s, a) {
   const p = s.p[a], v = s.p[1 - a]; if (p.st !== ST.공격) return -1;
   const m = MOVES[s.kit[a].weapon][MV[p.mv]], t = p.t * DT, tr = TRACK(s.kit[a].weapon, MV[p.mv]);
   for (let i = 0; i < m.hits.length; i++) {
-    const h = m.hits[i]; if (p.mask & (1 << i) || t < h.t || t >= h.t + h.d || (h.once && p.con) || (h.pr !== undefined && h.pr !== p.pr)) continue;
+    const h = m.hits[i]; if (p.mask & (1 << i) || t < h.t || t >= h.t + h.d || (h.once && p.con) || (h.pr !== undefined && h.pr !== p.pr) || (h.mi !== undefined && h.mi !== (h.sl ? p.mk2 : p.mk))) continue;
     let x0, x1, y0, y1; if (h.fly) { const k = (t - h.t) / h.d, c = h.fly[0] + (h.fly[1] - h.fly[0]) * k, y = h.fy[0] + (h.fy[1] - h.fy[0]) * k; x0 = c - h.fly[2]; x1 = c + h.fly[2]; y0 = y - h.fy[2]; y1 = y + h.fy[2]; } else { [x0, x1] = h.x; [y0, y1] = h.y; }
     const d = (v.x - p.x) * p.dir, dy = v.y - p.y; if (d + R.body < x0 || d - R.body > x1 || dy + R.tall < y0 || dy > y1) continue;
     return i;
@@ -155,20 +157,20 @@ function control(s, i, inp) {
   if (p.buf === 5 && p.bt > 0 && escape(s, i)) { if (q.x !== p.x) p.dir = q.x > p.x ? 1 : -1; guard(s, i, dirKey); p.ce = fr(ESCAPE.cool); p.dn = 0; return; }
   const ground = !p.air;
   if (free(p) || (p.st === ST.공격 && p.con && p.mv === 0 && ground && p.t >= fr(MOVES[w].기본.chain ?? 9))) {
-    const chain = p.st === ST.공격;
+    const chain = p.st === ST.공격, dry = p.rl > 0; /* dry = 장전하는 중 */
     if (!chain && q.x !== p.x) p.dir = q.x > p.x ? 1 : -1;
     if (p.bt > 0) {
       if (p.buf === 4 && p.g >= R.gaugeMax) return begin(s, i, 3);
-      if (p.buf === 3 && !p.c2) return begin(s, i, 2);
-      if (p.buf === 2 && !p.c1) return begin(s, i, 1);
-      if (p.buf === 1 && !chain) { begin(s, i, 0); if (dirKey === p.dir) p.vx = p.dir * R.stepIn * slow; else p.vx = 0; return; }
+      if (p.buf === 3 && !p.c2 && !dry) return begin(s, i, 2);
+      if (p.buf === 2 && !p.c1 && !dry) return begin(s, i, 1);
+      if (p.buf === 1 && !chain && !dry) { begin(s, i, 0); if (dirKey === p.dir) p.vx = p.dir * R.stepIn * slow; else p.vx = 0; return; }
       if (p.buf === 5 && !p.cg && !chain) return guard(s, i, dirKey);
     }
     if (chain) return;
     if (p.jb > 0) { p.jb = 0; set(p, ST.점프); p.air = 1; p.vy = R.jump; p.vx = dirKey * R.airWalk * sp; return; }
     if (dirKey) { if (p.st !== ST.걷기) set(p, ST.걷기); p.vx = dirKey * (dirKey === p.dir ? R.walk : R.back) * sp; } else { if (p.st !== ST.준비) set(p, ST.준비); p.vx = 0; }
   } else if (p.st === ST.점프) {
-    if (p.bt > 0 && p.buf === 1) { const vx = p.vx, d = q.x > p.x ? 1 : -1; p.dir = d; begin(s, i, 0); p.vx = vx; return; }
+    if (p.bt > 0 && p.buf === 1 && !p.rl) { const vx = p.vx, d = q.x > p.x ? 1 : -1; p.dir = d; begin(s, i, 0); p.vx = vx; return; }
     p.vx += (dirKey * R.airWalk * sp - p.vx) * .08;
   }
 }
@@ -176,9 +178,11 @@ function control(s, i, inp) {
 function move(s, i) {
   const p = s.p[i], w = s.kit[i].weapon, W = WEAR[s.kit[i].wear]; p.t++;
   for (const k of ['inv', 'c1', 'c2', 'cg', 'ce', 'bt', 'jb', 'zt']) if (p[k] > 0) p[k]--;
+  if (p.rl > 0 && --p.rl === 0) p.mi = 0;
   if (p.st === ST.공격) {
     const m = MOVES[w][MV[p.mv]], tr = TRACK(w, MV[p.mv]);
     if (tr) p.x += (slide(tr, p.t * DT) - slide(tr, (p.t - 1) * DT)) * p.ms * p.dir;
+    if (m.use && p.t === fr(m.use[0])) { const g = MAG[w]; p.mi = Math.min(g.n, p.mi + m.use[1]); if (p.mi >= g.n) p.rl = fr(g.load); }
     if (m.put && p.t === fr(m.put.t) && s.ph === 1) put(s, i, m.put);
     if (!p.air && p.t > fr(R.stepTime)) p.vx = 0;
     if (p.t >= p.len && !p.air) set(p, ST.준비);
