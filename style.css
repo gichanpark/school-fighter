@@ -97,6 +97,8 @@ body[data-screen=fight] .stage{position:fixed;inset:0;height:auto;min-height:0}b
 .who{display:flex;gap:8px;align-items:center;font-size:18px;font-family:var(--pix);height:26px}.side.r .who{flex-direction:row-reverse}
 .me{display:none;font-style:normal;background:#fff;color:#000;border-radius:4px;padding:0 7px;text-shadow:none;font-size:15px;font-family:var(--sm)}.side.mine .me{display:block}
 .pips{letter-spacing:3px}
+/* 버스트: 쓸 수 있으면 꽉 찬 뾰족 별과 글자, 쓰고 나면 테두리만 남은 별과 남은 초 */
+.bu{display:flex;gap:4px;align-items:center;font:400 15px/1 var(--sm);white-space:nowrap;background:#000a;border-radius:4px;padding:1px 5px;text-shadow:none}.bu em{font-style:normal}.bu i{width:20px;height:20px;flex:none;background:#fff;clip-path:polygon(50% 0,60% 26%,85% 15%,74% 40%,100% 50%,74% 60%,85% 85%,60% 74%,50% 100%,40% 74%,15% 85%,26% 60%,0 50%,26% 40%,15% 15%,40% 26%);position:relative}.bu.no i::after{content:"";position:absolute;inset:3px;background:#22203a;clip-path:inherit}.bu.no{opacity:.85}.w700 .bu:not(.no) em{display:none}
 .hp{position:relative;height:26px;background:#22203a;border:3px solid #fff;border-radius:4px;overflow:hidden}.side.mine .hp{border-width:4px}
 .hp i{position:absolute;inset:0;transform-origin:0 0}.side:not(.r) .hp i{transform-origin:100% 0}
 .hp .v{background:repeating-linear-gradient(90deg,#ffc931 0 22px,#ffd866 22px 24px)}.side.low .hp .v{background:repeating-linear-gradient(45deg,#e03a24 0 8px,#fff 8px 12px)}
