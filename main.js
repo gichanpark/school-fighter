@@ -57,7 +57,7 @@ let want = null;
 function askBuy(kind, v) { want = [kind, v]; const p = char.price[kind][v], more = p - char.coins; $('buyT').textContent = v; $('buyI').src = kind === 'weapon' ? V.thumb(look, 'gun', v) : V.thumb({ ...look, wear: v }, 'body'); $('buyD').textContent = kind === 'weapon' ? F.WEAPONS[v].desc + ' · ' + Object.values(F.WEAPONS[v].skills).join(', ') : `체력 ${B.WEAR[v].hp} · 빠르기 ${Math.round(B.WEAR[v].speed * 100)} · 방어: ${B.WEAR[v].guard}`; { const w = kind === 'wear' ? v : Z.wearFor(v), z = Z.all[w]; $('buyZ').textContent = ''; $('buyZ').append(Z.img(w), `세트 ${z.name}: ${kind === 'wear' ? z.gun.join(', ') : w}. ${z.desc}`); } $('buyP').textContent = more > 0 ? `${p}코인이야. 지금 ${char.coins}코인이라 ${more}코인 모자라.` : `${p}코인이야. 사면 ${char.coins - p}코인 남고, 계속 네 거야.`; $('buyYes').disabled = more > 0; $('buyM').textContent = ''; $('buy').hidden = false; }
 $('buyNo').onclick = () => $('buy').hidden = true;
 $('buyYes').onclick = async () => { const [kind, v] = want, c = char; $('buyYes').disabled = true; $('buyM').textContent = '사는 중'; try { const left = await acct.buy(kind, v); if (char !== c) return; c.coins = left; c.own[kind].push(v); $('buy').hidden = true; goButtons(); take(kind, v); say(v + ' 샀어!'); } catch (e) { console.warn('사기 실패', e.code, e.detail); $('buyM').textContent = e.message; $('buyYes').disabled = false; } };
-function tabs() { $('tabs').textContent = ''; if (char && tab > 1) tab = 0; $('note').hidden = GUEST; $('note').textContent = char ? '친구랑 붙어서 코인을 벌면 무기랑 옷을 더 살 수 있어. 산 거랑 옷 색은 언제든 바꿔도 돼.' : '무기, 옷, 옷 색은 나중에 바꿀 수 있는데, 나머지는 한 번 정하면 못 바꿔. 정하기 전에 연습해 봐도 돼.'; TABS.slice(0, char ? 2 : TABS.length).forEach(([n], i) => { const b = btn(n, false, () => { tab = i; tabs(); $('opts').scrollTop = 0; opts(); }); b.removeAttribute('aria-pressed'); b.setAttribute('role', 'tab'); b.setAttribute('aria-selected', i === tab); $('tabs').append(b); }); }
+function tabs() { $('tabs').textContent = ''; if (char && tab > 1) tab = 0; $('note').hidden = GUEST; $('note').textContent = char ? '친구랑 붙거나 혼자 연습에서 이기면 코인을 벌어서 무기랑 옷을 더 살 수 있어. 산 거랑 옷 색은 언제든 바꿔도 돼.' : '무기, 옷, 옷 색은 나중에 바꿀 수 있는데, 나머지는 한 번 정하면 못 바꿔. 정하기 전에 연습해 봐도 돼.'; TABS.slice(0, char ? 2 : TABS.length).forEach(([n], i) => { const b = btn(n, false, () => { tab = i; tabs(); $('opts').scrollTop = 0; opts(); }); b.removeAttribute('aria-pressed'); b.setAttribute('role', 'tab'); b.setAttribute('aria-selected', i === tab); $('tabs').append(b); }); }
 function goButtons() { const r = room; $('solo').textContent = r ? '방에서 나가기' : '혼자 연습'; $('online').textContent = r ? '다 골랐어, 붙자' : char || GUEST ? '친구랑 붙기' : '이 캐릭터로 정하기'; $('rand').hidden = !!char; $('out').hidden = !acct?.uid || !!r; $('whoami').textContent = char ? `${char.name} · ${char.coins}코인` : ''; $('change').textContent = char ? '장비 바꾸기' : '캐릭터 바꾸기'; M.buttons(); if (r) for (const b of ['mail', 'news', 'admin']) $(b).hidden = true; }
 
 function show(s) { screen = s; document.body.dataset.screen = s === 'fight' ? 'fight' : 'make'; $('room').hidden = s !== 'room'; $('auth').hidden = s !== 'auth'; $('sure').hidden = s !== 'sure'; $('buy').hidden = true; $('hud').hidden = s !== 'fight'; maker.show(s !== 'fight'); V.setMode(s === 'fight' ? 'fight' : 'make'); if (s !== 'fight') { acts(); goButtons(); } window.Music.play(s === 'fight' ? 'fight' : 'lobby'); if (s === 'make' && char && !room && Date.now() - seenAt > 20000) look2(); }
@@ -96,6 +96,7 @@ let G = null; /* { play, fight, bot, me, kits, online, acc } */
 function startFight({ kits, me, online = false, no = 1, bot = null, match = null }) {
   stopFight(); letGo(); tapped = 0; Loading.show('싸움 준비!', kits.map((k, i) => ({ img: V.thumb(k.look, 'gun', k.weapon), name: k.name || (i === me ? '나' : online ? '상대' : '연습 상대'), set: Z.of(k.weapon, k.wear), icon: Z.icon(k.wear) }))); const kit = kits.map(k => ({ weapon: k.weapon, wear: k.wear })); const play = new Netplay({ kit, me, no, send: b => online ? room?.net.bytes(b) : true });
   G = { play, me, kits, online, match, bot, acc: 0, fight: new V.Fight(kits, me), lag: [1, 1], done: false, still: 0 }; $('end').hidden = true; $('call').textContent = ''; $('nums').textContent = ''; $('wait').hidden = true; show('fight'); $('endM').textContent = '';
+  if (!online && char && acct) G.solo = soloStart();
   if (online && room) { room.net.score?.(); const l = room.early; room.early = []; for (const b of l) if (b[1] === play.no) play.recv(b); }
   kits.forEach((k, i) => { const e = $('b' + i); e.classList.toggle('mine', i === me); e.querySelector('.nm').textContent = nameOf(i); }); const w = F.WEAPONS[kits[me].weapon].skills; { const z = Z.of(kits[me].weapon, kits[me].wear); $('zin').textContent = ''; $('zin').hidden = !z; if (z) $('zin').append(Z.img(kits[me].wear), `${z.name} 세트: ${z.desc}`); } kits.forEach((k, i) => { const e = $('b' + i).querySelector('.zt'), z = Z.of(k.weapon, k.wear); e.textContent = ''; e.hidden = !z; if (z) e.append(Z.img(k.wear), document.createElement('span')); }); $('kA').firstElementChild.textContent = '공격'; $('kG').firstElementChild.textContent = B.WEAR[kits[me].wear].guard; G.skill = [w.기술1, w.기술2]; hudCache = {}; try { navigator.wakeLock?.request('screen').then(l => G ? G.lock = l : l.release()).catch(() => {}); } catch {} Loading.hide(1200); /* 시작 신호(2.2초) 전에 걷힘. 뒤에서는 그대로 돌아감 */
 }
@@ -120,7 +121,7 @@ const road = () => { const n = room?.net, p = Math.round((n?.share || 0) * 100),
 const grade = a => a <= 80 ? '◎ 좋음' : a <= 150 ? '○ 할 만함' : '△ 느림';
 function finish(s) {
   G.done = true; const win = s.over === G.me; $('endT').textContent = win ? '이겼다!' : '졌다'; const m = G.play.summary(); $('endN').textContent = `${s.p[0].win} 대 ${s.p[1].win}` + (G.online ? `\n${road()}\n상대까지 왕복 딜레이: 보통 ${m.mid}ms, 느릴 때 ${m.worst}ms, 최고 ${m.max}ms\n멈춰서 기다린 시간: ${(m.stallMs / 1000).toFixed(1)}초 (${m.stalls}번)` + (m.desync ? `\n화면이 어긋나서 다시 맞춘 횟수: ${m.desync}` : '') : ''); $('again').disabled = false; $('again').textContent = '다시 하기'; $('end').hidden = false;
-  $('endC').hidden = !G.online; if (G.online) settle(G.match, G.kits[s.over].uid);
+  $('endC').hidden = !G.online && !G.solo; if (G.online) settle(G.match, G.kits[s.over].uid); else if (G.solo) { if (win) soloSettle(G.solo); else $('endC').textContent = '혼자 연습은 이겨야 코인을 받아'; }
 }
 /* 결과를 서버에 보내고, 상대 결과도 오면 코인을 받음. 화면을 나가도 끝까지 해 봄 */
 const WHY = { same: '오늘 이 상대를 이미 2번 이겨서 코인은 없어', lose_max: '져서 받는 코인은 하루 3판까지야', differ: '둘이 보낸 결과가 달라서 코인이 없어', short: '너무 빨리 끝난 판이라 코인이 없어', old: '너무 오래된 판이라 코인이 없어' };
@@ -128,6 +129,20 @@ async function settle(id, winner) {
   const c = char, g = G, put = t => { if (G === g) $('endC').textContent = t; }; if (!id) return put('서버에 못 닿아서 이번 판은 코인이 없어'); put('코인 세는 중');
   for (let i = 0; i < 12; i++) { try { const r = await acct.report(id, winner); if (r.state === 'done') { if (char === c && c) { c.coins = r.coins; goButtons(); } return put(r.got ? `+${r.got}코인! 지금 ${r.coins}코인` : WHY[r.why] || '이번 판은 코인이 없어'); } } catch (e) { console.warn('결과 보내기 실패', e.code, e.detail); if (e.code !== 'net') return put('이번 판은 코인을 못 받았어'); } await new Promise(r => setTimeout(r, 1000 + i * 250)); }
   put('상대가 결과를 안 보내서 이번 판은 코인이 없어');
+}
+/* 혼자 연습 코인: 시작을 서버에 먼저 알리고, 이기면 한 번 받음(금액은 서버가 정함). 서버가 안 돼도 연습은 그대로 됨. 앞 판 코인을 다 받은 뒤에 다음 판을 열게 줄을 세움 */
+let soloLine = Promise.resolve(); const soon = p => Promise.race([p, new Promise((_, no) => setTimeout(() => no(Object.assign(new Error('늦음'), { code: 'net' })), 6000))]);
+const soloStart = () => { const a = acct, u = a.uid; return soloLine = soloLine.then(() => a.uid === u ? soon(a.soloOpen()) : null).then(id => ({ a, u, id }), e => { console.warn('연습을 서버에 못 엶', e.code, e.detail); return { bad: e.code }; }); };
+function soloSettle(run) {
+  const g = G, put = t => { if (G === g) $('endC').textContent = t; }; put('코인 세는 중');
+  soloLine = run.then(async ({ a, u, id, bad }) => {
+    if (!id) return put(bad === 'net' ? '서버에 못 닿아서 이번 판은 코인이 없어' : '이번 판은 코인을 못 받았어');
+    for (let i = 0; i < 3 && a.uid === u; i++) {
+      try { const r = await soon(a.soloWin(id)); if (char && a.uid === u) { char.coins = r.coins; goButtons(); } return put(r.got ? `+${r.got}코인! 지금 ${r.coins}코인` : WHY[r.why] || '이번 판은 코인이 없어'); }
+      catch (e) { console.warn('연습 코인 받기 실패', e.code, e.detail); if (e.code !== 'net') break; } await new Promise(r => setTimeout(r, 1000 + i * 500));
+    }
+    put('이번 판은 코인을 못 받았어');
+  });
 }
 /* 쓰러뜨린 한 방은 화면만 잠깐 느리게 보여 주고, 그 뒤 조금 빨리 돌려서 따라잡음. 싸움 계산과 상대에게 보내는 신호는 그대로 감.
    지난 상태는 되감기용 기록(play.ring)에서 꺼냄. 싸움이 끝나는 판은 더 길게 */

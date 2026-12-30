@@ -38,6 +38,9 @@ class Account {
   /* 싸움 열기(방장)와 결과 보내기(둘 다). 둘이 보낸 결과가 같을 때만 서버가 코인을 줌 */
   async open(op) { const { data, error } = await this.sb.rpc('open_match', { p_op: op }); if (error) throw fail(error); return data; }
   async report(id, winner) { const { data, error } = await this.sb.rpc('report_match', { p_id: id, p_winner: winner }); if (error) throw fail(error); return data; }
+  /* 혼자 연습: 시작할 때 열고, 이겼을 때만 알림. 금액은 서버가 정함 */
+  soloOpen() { return this.rpc('solo_open'); }
+  soloWin(id) { return this.rpc('solo_win', { p_id: id }); }
   /* 우편함, 관리자 메뉴가 부르는 서버 함수. 누가 부를 수 있는지는 서버가 정함 */
   async rpc(name, args) { const { data, error } = await this.sb.rpc(name, args); if (error) throw fail(error); return data; }
   /* 상점에 있는 장비 목록 */
