@@ -50,7 +50,7 @@ input{font:inherit;font-size:18px;font-family:var(--pix);min-height:48px;border:
 .two{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px}.two>div{background:#eef0f7;border-radius:10px;padding:14px;display:flex;flex-direction:column;justify-content:space-between}
 .big{min-height:60px;font-size:24px;font-family:var(--pix);border:6px solid transparent;border-image:url(lib/ui/btn-red.png?v=b1bbff00) 2 2 3 2 fill/6px 6px 9px;image-rendering:pixelated;color:#fff;padding:0 12px;width:100%}.big.alt{border-image-source:url(lib/ui/btn-gray.png?v=1fa6b7c7);color:var(--ink)}
 #roomWait{text-align:center;background:var(--y);border-radius:10px;padding:16px}#codeBig{font:700 clamp(64px,calc(16*var(--vw)),120px)/1 var(--pix);letter-spacing:.08em}
-#roomMsg{min-height:24px;font-size:18px;font-family:var(--pix)}#roomLog{margin:4px 0 0;font-size:13px;line-height:1.4;word-break:break-all}#roomLog:empty{display:none}
+#roomStage{margin:6px 0 0;font-size:18px;font-family:var(--pix)}#roomStage:empty{display:none}#roomMsg{min-height:24px;font-size:18px;font-family:var(--pix)}#roomLog{margin:4px 0 0;font-size:13px;line-height:1.4;word-break:break-all}#roomLog:empty{display:none}
 
 h1 small{font-size:15px;font-family:var(--sm);background:var(--ink);color:#fff;border-radius:4px;padding:2px 6px;vertical-align:middle}
 #whoami{font-family:var(--pix);font-size:18px;font-family:var(--pix)}

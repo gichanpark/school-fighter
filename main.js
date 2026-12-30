@@ -4,7 +4,7 @@
 {
 const Fit = window.Fit || { at: e => [e.clientX, e.clientY], done() {}, leave() {}, get w() { return innerWidth; } }; /* 폰 가로 화면은 fit.js */
 const $ = i => document.getElementById(i), F = window.CF, B = window.BAL, S = window.SIM, V = window.VIEW, Z = window.SetUI, M = window.Menus, Loading = M.Loading, K = S.KEY, ST = S.ST;
-const VERSION = 17, STEP = 1000 / 60;
+const VERSION = 18, STEP = 1000 / 60;
 const WC = { 기본: '', 하양: '#eef0f5', 검정: '#3a3f4e', 빨강: '#b83a30', 초록: '#2f7a4d', 노랑: '#e0ae34', 하늘: '#6f9fd8' };
 const DEF = { hair: '단정한', face: '기본', eyes: '기본', brows: '일자', mouth: '다문', glasses: '없음', acc: '없음', skin: '보통', hairColor: '검정', wear: '교복', wearColor: '', build: '보통', headSize: '보통' };
 const GEAR = Object.keys(B.MOVES), LATER = { weapon: B.LATER, wear: B.LATER_WEAR } /* 시작 코인으로는 못 사는 상점 무기와 옷 */, WEARS = Object.keys(B.WEAR);
@@ -166,6 +166,19 @@ const clamp01 = v => v < 0 ? 0 : v > 1 ? 1 : v;
 
 /* ---------- 방 ---------- */
 let room = null; /* { net, code, host, op, ready, no } */
+/* 새 버전이 올라왔으면 저절로 새로 받음. 폰은 옛 화면을 몇 시간이고 그대로 띄워 두는데, 버전이 다르면 서로 방을 못 찾음. version.txt는 build_site.sh가 만듦. 같은 버전으로 한 번만 함(계속 도는 것 막기) */
+async function fresh(why) {
+  if (GUEST || !/^https?:$/.test(location.protocol)) return true; const c = new AbortController(), t = setTimeout(() => c.abort(), 2500);
+  try { const r = await fetch('version.txt?t=' + Date.now(), { cache: 'no-store', signal: c.signal }), n = r.ok ? parseInt(await r.text(), 10) : 0; if (!(n > VERSION) || G && !G.done || sessionStorage.getItem('yi-ver') === String(n)) return true; sessionStorage.setItem('yi-ver', n); if (why) sessionStorage.setItem('yi-say', '새 버전으로 바꿨어. 다시 눌러 줘'); acct?.trace?.(`v${VERSION} update ${n}`); (window.RELOAD || (u => location.replace(u)))(location.pathname + '?v=' + n); return false; } catch { return true; } finally { clearTimeout(t); }
+}
+document.addEventListener('visibilitychange', () => { if (!document.hidden && !room && screen === 'make') fresh(); });
+/* 방에 들어온 뒤 싸움이 시작될 때까지 지금 무엇을 기다리는지. 12초 넘게 걸리면 번호(S1~S4)도 보여 주고 서버 요청 기록에 남김 */
+const stageOf = r => { const o = r.op; return !r.net?.others ? [0, r.host ? `친구가 들어오길 기다리는 중. 친구 화면 위에도 v${VERSION}라고 떠야 해. 안 뜨면 새로고침하라고 해 줘` : '방장을 기다리는 중'] : !o ? [1, '친구랑 연결됐어. 인사하는 중'] : !o.kit ? [2, '친구 캐릭터 불러오는 중'] : !r.ready ? [0, '준비를 누르면 시작해'] : !o.ready ? [3, '친구가 준비되길 기다리는 중'] : [4, '싸움 시작하는 중']; };
+setInterval(() => {
+  const r = room, on = !!r?.code && !(G && !G.done), e = $('roomStage'); if (!on || r.back) { e.textContent = ''; if (r) r.st = null; return; } const [n, t] = stageOf(r), now = performance.now(); if (r.st !== n) { r.st = n; r.stAt = now; r.stSaid = false; } const s = (now - r.stAt) / 1000 | 0, stuck = n && s >= 12; e.textContent = n ? `${t} · ${s}초${stuck ? `. 안 넘어가면 둘 다 새로고침해 줘 (번호 S${n})` : ''}` : t; if (stuck && !r.stSaid) { r.stSaid = true; acct.trace?.(`v${VERSION} stuck S${n} ${r.host ? 'host' : 'guest'} ${r.net.base?.road || ''}`); }
+}, 500);
+/* 싸움이 진짜로 시작됐는지, 상대 신호가 오는지 한 번 남김 */
+const began = g => { const w = g.me ? 'guest' : 'host'; acct.trace?.(`v${VERSION} start ${w}`); setTimeout(() => { if (G === g) acct.trace?.(`v${VERSION} fight6 ${w} F${g.play.F} op${g.play.opLast} ${Math.round(g.play.stat.rtt)}ms ${room?.net.direct ? 'direct' : room?.net.base?.road || ''}`); }, 6000); };
 const roomMsg = t => { $('roomMsg').textContent = t; $('roomLog').textContent = ''; $('room').classList.remove('bad'); }, nap = ms => new Promise(r => setTimeout(r, ms));
 /* 방이 안 열린 까닭. 번호와 지나온 길을 화면에 남겨서 사진만 봐도 어디서 막혔는지 알 수 있게(기기 주소나 계정은 안 적음) */
 function roomFail(e) { console.warn('방 열기 실패', e.no || e.code, e.detail); if (e.code === 'stop') return roomMsg('그만뒀어'); if (['roomNotFound', 'roomFull', 'roomClosed'].includes(e.code)) return roomMsg(e.message + (e.code === 'roomNotFound' ? '. 코드를 다시 보고, 둘 다 게임을 새로고침한 다음 해 봐' : '')); roomMsg(`${e.message}. 다시 눌러 보고, 또 그러면 이 화면을 찍어서 보내 줘. (번호 ${e.no || e.code || '?'})`); $('roomLog').textContent = `v${VERSION} · ${new Date().toTimeString().slice(0, 5)} · ${e.log || e.detail || ''}`; $('room').classList.add('bad'); $('room').scrollTop = 0; } const Transport = () => window.DuoTransport || window.TRANSPORT || window.PhotonTransport;
@@ -177,6 +190,7 @@ async function openRoom(host, code) {
   const cut = new AbortController(); for (const b of ['mkRoom', 'joinRoom']) $(b).disabled = true; roomMsg(''); Loading.show(host ? '방 만드는 중' : '방에 들어가는 중', null, () => cut.abort()); const r = { host, op: null, ready: true, no: 0, early: [] }, fight = () => G && !G.done;
   try {
     /* 바꾸던 장비가 저장될 때까지. 오래 걸리면 그냥 감(상대한테 알릴 때 다시 기다림) */
+    Loading.step('새 버전인지 보는 중'); if (!await fresh(true)) return; if (cut.signal.aborted) throw Object.assign(new Error('그만뒀어'), { code: 'stop' });
     Loading.step('장비 저장 기다리는 중'); await Promise.race([acct.busy.catch(() => {}), nap(6000), new Promise(x => cut.signal.addEventListener('abort', x))]); if (cut.signal.aborted) throw Object.assign(new Error('그만뒀어'), { code: 'stop' });
     r.net = await Transport().open({ code, sb: acct.sb, rpc: (n, a) => acct.rpc(n, a), trace: t => acct.trace?.(`v${VERSION} ${t}`), step: t => Loading.step(t), signal: cut.signal,
       joined: () => { if (room !== r) return; r.bye = false; r.since = performance.now(); hello(); }, bye: () => { r.bye = true; }, closed: m => { if (room === r) lost(r, m); }, message: m => { if (room === r) onMessage(m); },
@@ -211,19 +225,19 @@ async function loadOp(r, o) {
 function onMessage(m) {
   if (!m || typeof m !== 'object') return; const r = room;
   if (m.k === 'hi') {
-    if (m.v !== VERSION) return over('둘이 게임 버전이 달라. 둘 다 새로고침해 줘'); if (typeof m.uid !== 'string' || !/^[0-9a-f-]{36}$/.test(m.uid) || typeof m.gear !== 'string') return; if (m.uid === acct.uid) return over('같은 계정끼리는 못 붙어. 다른 계정으로 들어와 줘');
+    if (m.v !== VERSION) { over(m.v > VERSION ? '이 화면이 옛 버전이야. 새로고침해 줘' : '친구 화면이 옛 버전이야. 친구한테 새로고침하라고 해 줘'); return void fresh(true); } if (typeof m.uid !== 'string' || !/^[0-9a-f-]{36}$/.test(m.uid) || typeof m.gear !== 'string') return; if (m.uid === acct.uid) return over('같은 계정끼리는 못 붙어. 다른 계정으로 들어와 줘');
     if (r.op && r.op.uid !== m.uid) r.op = null; const fresh = !r.op, o = r.op ||= { uid: m.uid, kit: null, ready: false }; o.gear = m.gear; if (fresh) hello(); if (!(G && !G.done) && (!o.kit || gear(o.kit) !== m.gear)) loadOp(r, o);
     o.ready = !!m.ready && (m.no | 0) === r.no && m.see === gear(myKit()); const nm = o.kit?.name || '상대'; if (G?.done) $('endM').textContent = o.ready ? `${nm}: 다시 하재` : ''; else if (screen === 'make' && r.was !== o.ready) say(o.ready ? '상대는 준비됐어' : '상대도 장비를 고르는 중'); r.was = o.ready; tryStart();
-  } else if (m.k === 'go' && !r.host && !(G && !G.done)) { if (!r.op?.kit || !Array.isArray(m.gear) || m.gear[0] !== gear(r.op.kit) || m.gear[1] !== gear(myKit())) return over('시작하는 사이에 장비가 바뀌었어. 방에 다시 들어가 줘'); r.op.ready = false; r.no = m.no | 0; r.ready = false; startFight({ kits: [{ ...r.op.kit }, myKit()], me: 1, online: true, no: r.no, match: /^[0-9a-f-]{36}$/.test(m.id) ? m.id : null }); }
+  } else if (m.k === 'go' && !r.host && !(G && !G.done)) { if (!r.op?.kit || !Array.isArray(m.gear) || m.gear[0] !== gear(r.op.kit) || m.gear[1] !== gear(myKit())) return over('시작하는 사이에 장비가 바뀌었어. 방에 다시 들어가 줘'); r.op.ready = false; r.no = m.no | 0; r.ready = false; startFight({ kits: [{ ...r.op.kit }, myKit()], me: 1, online: true, no: r.no, match: /^[0-9a-f-]{36}$/.test(m.id) ? m.id : null }); began(G); }
 }
 /* 방장이 서버에 싸움을 열고 시작을 알림 */
 async function tryStart() {
   const r = room, ok = () => room === r && r?.host && r.ready && r.op?.ready && r.op.kit && !(G && !G.done); if (!ok() || r.opening) return; const o = r.op, g0 = gear(myKit()), g1 = gear(o.kit); r.opening = true; let id = null; try { id = await acct.open(o.uid); } catch (e) { console.warn('싸움을 서버에 못 엶', e.code, e.detail); if (/banned/.test(e.code) && room === r) return over(e.message); } r.opening = false;
-  if (!ok() || r.op !== o || gear(myKit()) !== g0 || gear(o.kit) !== g1) return hello(); r.no++; const kits = [myKit(), { ...o.kit }]; r.ready = false; o.ready = false; r.net.message({ k: 'go', no: r.no, id, gear: [g0, g1] }); startFight({ kits, me: 0, online: true, no: r.no, match: id });
+  if (!ok() || r.op !== o || gear(myKit()) !== g0 || gear(o.kit) !== g1) return hello(); r.no++; const kits = [myKit(), { ...o.kit }]; r.ready = false; o.ready = false; r.net.message({ k: 'go', no: r.no, id, gear: [g0, g1] }); startFight({ kits, me: 0, online: true, no: r.no, match: id }); began(G);
 }
 
 $('solo').onclick = () => { if (room) { dropRoom(); say('방에서 나왔어'); return; } const r = () => Math.random(), pick = a => a[r() * a.length | 0], l = {}; for (const k in F.LIST) l[k] = pick(listOf(k)); l.hairColor = '검정'; l.headSize = '보통'; startFight({ kits: [myKit(), validKit({ look: l, weapon: pick(GEAR), name: '' })], me: 0, bot: makeBot(1, 1) }); };
-$('online').onclick = () => { if (room) { room.ready = true; hello(); if (!room.op?.ready) say('준비 완료! 상대를 기다리는 중'); tryStart(); return; } if (!char && !GUEST) return askSure(); roomMsg(''); roomScreen(); };
+$('online').onclick = () => { if (room) { room.ready = true; hello(); if (!room.op?.ready) say('준비 완료! 상대를 기다리는 중'); tryStart(); return; } if (!char && !GUEST) return askSure(); fresh(true); roomMsg(''); roomScreen(); };
 $('roomBack').onclick = () => { dropRoom(); show('make'); }; $('mkRoom').onclick = () => openRoom(true); $('joinRoom').onclick = () => { const c = $('code').value.replace(/\D/g, ''); if (c.length !== 4) return roomMsg('코드 네 자리를 넣어 줘'); openRoom(false, c); };
 $('code').oninput = () => $('code').value = $('code').value.replace(/\D/g, '').slice(0, 4); $('code').onkeydown = e => { if (e.key === 'Enter') $('joinRoom').click(); };
 /* 폰에서는 방 코드를 화면 숫자판으로 넣음(키보드가 뜨면 화면을 가려서) */
@@ -247,7 +261,7 @@ $('authF').onsubmit = async e => { e.preventDefault(); const u = $('uid').value,
 const logout = $('out').onclick = async () => { await acct.busy.catch(() => {}); await acct.logout(); M.clear(); setChar(null); authMode(false); show('auth'); };
 /* 로그인한 뒤: 캐릭터가 있으면 무기 고르기로, 없으면 만들기로 */
 async function enter() { setChar(await acct.character()); seenAt = Date.now(); show('make'); if (char) Transport()?.warm?.(); await look2(); }
-async function begin() { if (GUEST) return Loading.hide(), show('make'); acct = new (window.BACKEND || window.Account)(); M.setup(acct, { say, sync, logout: () => logout(), ready: () => !!char, owns: (k, n) => !!char && has(k, n), leave() { if (screen !== 'make') { stopFight(); dropRoom(); show('make'); } } }); authMode(false); show('auth'); $('authM').textContent = ''; Loading.show('불러오는 중'); try { if (await acct.resume()) return await enter(); } catch (e) { $('authM').textContent = e.message; } finally { Loading.hide(); } }
+async function begin() { if (GUEST) return Loading.hide(), show('make'); $('roomTitle').textContent = `친구랑 붙기 v${VERSION}`; fresh(); try { const t = sessionStorage.getItem('yi-say'); if (t) { sessionStorage.removeItem('yi-say'); setTimeout(() => say(t), 1200); } } catch {} acct = new (window.BACKEND || window.Account)(); M.setup(acct, { say, sync, logout: () => logout(), ready: () => !!char, owns: (k, n) => !!char && has(k, n), leave() { if (screen !== 'make') { stopFight(); dropRoom(); show('make'); } } }); authMode(false); show('auth'); $('authM').textContent = ''; Loading.show('불러오는 중'); try { if (await acct.resume()) return await enter(); } catch (e) { $('authM').textContent = e.message; } finally { Loading.hide(); } }
 
 /* ---------- 시작 ---------- */
 let ok = true; try { V.setup($('cv')); } catch (e) { console.error(e); Fit.sorry?.('이 기기에서 3D 화면을 못 켰어', e.message); ok = false; }
