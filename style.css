@@ -186,3 +186,5 @@ body.kb #pad{display:none}body.kb #keys{display:block}
 .phone #winC{max-height:none}.phone #win{overflow:auto}
 /* 안 되는 기기 */
 #sorry{z-index:30}#sorry ol{margin:8px 0;padding-left:1.4em;line-height:1.5}#sorry small{display:block;overflow-wrap:anywhere;opacity:.75;-webkit-user-select:text;user-select:text}
+/* 작은 폰에서 방 열기에 실패하면 까닭이 버튼 아래로 숨지 않게 위로 올림 */
+.phone.h480 #room.bad .card{display:flex;flex-direction:column}.phone.h480 #room.bad #roomPick{order:9;margin-top:6px}.phone.h480 #room.bad #roomMsg{margin:0;font-size:16px;line-height:1.3}

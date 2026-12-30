@@ -166,9 +166,9 @@ const clamp01 = v => v < 0 ? 0 : v > 1 ? 1 : v;
 
 /* ---------- 방 ---------- */
 let room = null; /* { net, code, host, op, ready, no } */
-const roomMsg = t => { $('roomMsg').textContent = t; $('roomLog').textContent = ''; }, nap = ms => new Promise(r => setTimeout(r, ms));
+const roomMsg = t => { $('roomMsg').textContent = t; $('roomLog').textContent = ''; $('room').classList.remove('bad'); }, nap = ms => new Promise(r => setTimeout(r, ms));
 /* 방이 안 열린 까닭. 번호와 지나온 길을 화면에 남겨서 사진만 봐도 어디서 막혔는지 알 수 있게(기기 주소나 계정은 안 적음) */
-function roomFail(e) { console.warn('방 열기 실패', e.no || e.code, e.detail); if (e.code === 'stop') return roomMsg('그만뒀어'); if (['roomNotFound', 'roomFull', 'roomClosed'].includes(e.code)) return roomMsg(e.message + (e.code === 'roomNotFound' ? '. 코드를 다시 보고, 친구가 방을 띄워 놨는지 물어봐' : '')); roomMsg(`${e.message}. 다시 눌러 보고, 또 그러면 이 화면을 찍어서 보내 줘. (번호 ${e.no || e.code || '?'})`); $('roomLog').textContent = `v${VERSION} · ${new Date().toTimeString().slice(0, 5)} · ${e.log || e.detail || ''}`; } const Transport = () => window.DuoTransport || window.TRANSPORT || window.PhotonTransport;
+function roomFail(e) { console.warn('방 열기 실패', e.no || e.code, e.detail); if (e.code === 'stop') return roomMsg('그만뒀어'); if (['roomNotFound', 'roomFull', 'roomClosed'].includes(e.code)) return roomMsg(e.message + (e.code === 'roomNotFound' ? '. 코드를 다시 보고, 친구가 방을 띄워 놨는지 물어봐' : '')); roomMsg(`${e.message}. 다시 눌러 보고, 또 그러면 이 화면을 찍어서 보내 줘. (번호 ${e.no || e.code || '?'})`); $('roomLog').textContent = `v${VERSION} · ${new Date().toTimeString().slice(0, 5)} · ${e.log || e.detail || ''}`; $('room').classList.add('bad'); $('room').scrollTop = 0; } const Transport = () => window.DuoTransport || window.TRANSPORT || window.PhotonTransport;
 function roomScreen() { $('roomPick').hidden = !!room?.code; $('roomWait').hidden = !(room?.code && room.host && !room.op); $('codeBig').textContent = room?.code || ''; for (const b of ['mkRoom', 'joinRoom']) $(b).disabled = false; show('room'); if (!GUEST) Transport()?.warm?.(); }
 function dropRoom() { const r = room; room = null; r?.net?.close(); goButtons(); }
 function over(why) { Loading.hide(0); stopFight(); dropRoom(); roomScreen(); roomMsg(why); }
