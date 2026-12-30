@@ -43,7 +43,7 @@ const tree = (k, x, z, s, a = [92, 146, 78]) => { k.pole(x, 0, z, .3 * s, 2.6 * 
 const block = (k, x, z, w, h, y0, col, lit, nx, ny) => { const t = k.tex(nx * 6, ny * 6, (px, py) => { const i = px / 6 | 0, j = py / 6 | 0, a = px % 6, b = py % 6, q = .97 + no(py * 71 + px) * .05; return a > 0 && a < 5 && b > 1 && b < 5 ? lit(i, j) : mul(col, b === 0 ? .86 : q); }); k.plane(w, h, x, y0 + h / 2, z, { map: t }); };
 
 /* 멀리 있는 건물 여러 채: 그림 없이 네모만 모아서 한 덩어리에 넣음(가벼움) */
-const far = (k, x, z, w, h, y0, col, lit, nx, ny) => { const q = (a, b, c, d, e, f) => k.M.quad([a, b, e], [a + c, b, e], [a + c, b + d, e], [a, b + d, e], f), W = w / nx, H = h / ny; q(x - w / 2, y0, w, h, z, col); q(x - w / 2, y0 + h - .3, w, .3, z + .03, mul(col, 1.1)); for (let i = 0; i < nx; i++) for (let j = 0; j < ny; j++) if (y0 + j * H > -4) q(x - w / 2 + (i + .22) * W, y0 + (j + .3) * H, W * .56, H * .46, z + .03, lit(i, j)); };
+const far = (k, x, z, w, h, y0, col, lit, nx, ny) => { const q = (a, b, c, d, e, f) => k.M.quad([a, b, e], [a + c, b, e], [a + c, b + d, e], [a, b + d, e], f), W = w / nx, H = h / ny; q(x - w / 2, y0, w, h, z, col); q(x - w / 2, y0 + h - .3, w, .3, z + .15, mul(col, 1.1)); for (let i = 0; i < nx; i++) for (let j = 0; j < ny; j++) if (y0 + j * H > -4) q(x - w / 2 + (i + .22) * W, y0 + (j + .3) * H, W * .56, H * .46, z + .15, lit(i, j)); };
 
 const MAKE = {
   교실(k) {

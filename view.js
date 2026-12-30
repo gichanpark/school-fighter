@@ -6,6 +6,8 @@
 'use strict';
 const F = g.CF, S = g.SIM, B = g.BAL, ST = S.ST, D = Math.PI / 180;
 const DOTS = { make: [344, 344], fight: [640, 480] };           /* 도트 '보통': 꾸미기 화면 344 x 344, 싸움 화면 640 x 480 */
+/* 이보다 가까운 건 안 그림. 카메라는 늘 12보다 멀리 있음. 작게 잡으면 그래픽 칩이 앞뒤를 거칠게 가려서 벽에 붙은 칠판이나 옷 줄무늬가 깨짐 */
+const NEAR = 3;
 const FOV = 28, HK = 2 * Math.tan(FOV / 2 * D);                 /* 거리 1에서 보이는 높이 */
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v, lerp = (a, b, k) => a + (b - a) * k, ease = k => k * k * (3 - 2 * k);
 const vis = { YAW: 1.25 };
@@ -27,7 +29,7 @@ function studio() {
 }
 
 function setup(canvas) {
-  cv = canvas; R = new THREE.WebGLRenderer({ canvas, antialias: false }); R.setClearColor(0x3f63c9); scene = new THREE.Scene(); cam = new THREE.PerspectiveCamera(FOV, 1, .1, 120); lights(scene);
+  cv = canvas; R = new THREE.WebGLRenderer({ canvas, antialias: false }); R.setClearColor(0x3f63c9); scene = new THREE.Scene(); cam = new THREE.PerspectiveCamera(FOV, 1, NEAR, 120); lights(scene);
   RT = new THREE.WebGLRenderTarget(4, 4, { minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, generateMipmaps: false });
   post = new THREE.ShaderMaterial({ depthTest: false, depthWrite: false, uniforms: { t: { value: RT.texture }, n: { value: new THREE.Vector2() }, o: { value: new THREE.Vector2() }, s: { value: 1 } }, vertexShader: 'void main(){gl_Position=vec4(position.xy,0.,1.);}',
     fragmentShader: 'precision highp float;uniform sampler2D t;uniform vec2 n,o;uniform float s;void main(){vec2 p=(gl_FragCoord.xy-o)/s,f=fract(p);float k=max(s,1.);p=floor(p)+clamp(f*k,0.,.5)+clamp((f-1.)*k+.5,0.,.5);gl_FragColor=vec4(texture2D(t,p/n).rgb,1.);}' });
@@ -199,7 +201,7 @@ function thumb(l, kind, w) {
 }
 /* 배경 고르기 칸의 그림. 한 번만 그리고 바로 치움 */
 function stageThumb(n) {
-  const k = 'stage' + n; if (cache.has(k)) return cache.get(k); tiny(); const o = g.STAGES.build(n), c = new THREE.PerspectiveCamera(FOV, 16 / 9, .1, 120); c.position.set(0, 4.6, 27); c.lookAt(0, 4, 0); ts.add(o.root); TR.setSize(192, 108, false); TR.render(ts, c); const u = TR.domElement.toDataURL(); TR.setSize(96, 96, false); ts.remove(o.root); o.dispose(); cache.set(k, u); return u;
+  const k = 'stage' + n; if (cache.has(k)) return cache.get(k); tiny(); const o = g.STAGES.build(n), c = new THREE.PerspectiveCamera(FOV, 16 / 9, NEAR, 120); c.position.set(0, 4.6, 27); c.lookAt(0, 4, 0); ts.add(o.root); TR.setSize(192, 108, false); TR.render(ts, c); const u = TR.domElement.toDataURL(); TR.setSize(96, 96, false); ts.remove(o.root); o.dispose(); cache.set(k, u); return u;
 }
 g.VIEW = { setup, setMode, setStage, stageThumb, size, Fight, Maker, thumb, get info() { return { calls: R.info.render.calls, tris: R.info.render.triangles, geo: R.info.memory.geometries, dots: [RT.width, RT.height], mode, scene, cam, frame: fr, stage: stageNow }; } };
 })(typeof globalThis !== 'undefined' ? globalThis : window);
