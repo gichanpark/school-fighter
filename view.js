@@ -12,35 +12,12 @@ const vis = { YAW: 1.25 };
 
 let R, RT, post, pscene, scene, cam, mode = 'make', cv, dark, rooms = {}, fr = null;
 
-function tex(w, h, fn, rx, ry) { const a = new Uint8Array(w * h * 4); for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) a.set([...fn(x, y).map(v => clamp(v, 0, 255)), 255], (y * w + x) * 4); const t = new THREE.DataTexture(a, w, h, THREE.RGBAFormat); t.magFilter = t.minFilter = THREE.NearestFilter; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(rx, ry); t.needsUpdate = true; return t; }
 function lights(s) { s.add(new THREE.AmbientLight(0xffffff, .76)); const d = new THREE.DirectionalLight(0xffffff, .4); d.position.set(-2, 4, 4); s.add(d); }
 const flat = (w, h, o) => new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial(o));
 
-/* 교실 배경 */
-function classroom() {
-  const G = new THREE.Group(), n = []; let q = 9; for (let i = 0; i < 4096; i++) { q = (q * 1664525 + 1013904223) >>> 0; n.push(q / 4294967296); }
-  const plank = tex(64, 64, (x, y) => { const r = y >> 3, j = (x + (r % 2) * 32) % 64, k = (y % 8 === 0 || j === 0) ? .74 : .92 + n[r * 9 + (j >> 5)] * .1 + n[(y * 64 + x) % 4096] * .05; return [222 * k, 150 * k, 84 * k]; }, 10, 8);
-  const fl = new THREE.Mesh(new THREE.PlaneGeometry(60, 48, 1, 24), new THREE.MeshBasicMaterial({ map: plank })); fl.rotation.x = -Math.PI / 2; G.add(fl);
-  const wall = tex(16, 64, (x, y) => { const k = .97 + n[y * 16 + x] * .05; return y < 20 ? [92 * k, 148 * k, 128 * k] : y < 22 ? [70, 112, 98] : [236 * k, 232 * k, 212 * k]; }, 30, 1);
-  const w = flat(60, 13, { map: wall }); w.position.set(0, 6.5, -9); G.add(w);
-  const box = (x, y, z, a, b, c, col) => { const m = new THREE.Mesh(new THREE.BoxGeometry(a, b, c), new THREE.MeshLambertMaterial({ color: col })); m.position.set(x, y, z); G.add(m); return m; };
-  /* 칠판: 분필 글씨 자국 */
-  const board = tex(128, 40, (x, y) => { const k = .92 + n[(y * 131 + x * 7) % 4096] * .14, line = Math.abs(y - (20 + 9 * Math.sin((x - 70) / 8))) < .8 && x > 66 && x < 120 || (x === 66 && y > 6 && y < 34) || (y === 20 && x > 62 && x < 122) || ([30, 25, 14].includes(y) && x > 8 && x < 8 + [38, 26, 32][[30, 25, 14].indexOf(y)] && (x * 7 + y) % 5 > 1); return line ? [232, 236, 226] : [38 * k, 84 * k, 66 * k]; }, 1, 1);
-  const bd = flat(10.4, 3.6, { map: board }); bd.position.set(0, 5.3, -8.9); G.add(bd);
-  for (const [x, y, a, b] of [[0, 7.2, 10.9, .22], [0, 3.4, 10.9, .22], [-5.33, 5.3, .22, 4], [5.33, 5.3, .22, 4]]) box(x, y, -8.85, a, b, .2, 0xa8733c); box(0, 3.25, -8.6, 10.6, .12, .45, 0x8c5f30);
-  /* 창문 */
-  const sky = tex(8, 32, (x, y) => y < 9 ? [118, 168, 96] : [130 + y * 2.2, 188 + y * 1.4, 240], 1, 1);
-  for (const x of [-15.5, -10.2, 10.2, 15.5]) { const p = flat(4, 4, { map: sky }); p.position.set(x, 5.7, -8.92); G.add(p); for (const [dx, dy, a, b] of [[0, 2, 4.3, .24], [0, -2, 4.3, .24], [-2.05, 0, .22, 4.2], [2.05, 0, .22, 4.2], [0, 0, .16, 4]]) box(x + dx, 5.7 + dy, -8.85, a, b, .2, 0xf4f1e6); }
-  /* 시계 */
-  const cl = new THREE.Mesh(new THREE.CylinderGeometry(.62, .62, .16, 12), new THREE.MeshLambertMaterial({ color: 0x2b3558 })); cl.rotation.x = Math.PI / 2; cl.position.set(0, 8.25, -8.8); G.add(cl); const cf = new THREE.Mesh(new THREE.CircleGeometry(.5, 12), new THREE.MeshBasicMaterial({ color: 0xffffff })); cf.position.set(0, 8.25, -8.7); G.add(cf); box(0, 8.4, -8.68, .07, .34, .02, 0x22222e); box(.12, 8.25, -8.68, .26, .07, .02, 0x22222e);
-  /* 뒤로 밀어 둔 책상과 의자 */
-  const mk = F.maker(THREE), put = (k, x, z, ry, y = 0, rz = 0) => { const o = mk.put(new THREE.Group(), F.PROPS[k]()); o.position.set(x, y, z); o.rotation.set(0, ry, rz); G.add(o); };
-  for (let i = 0; i < 9; i++) { const x = -14 + i * 3.5; put('책상', x, -6.6 - (i % 2) * .4, (i % 3 - 1) * .12); if (i % 3 !== 1) put('의자', x + .1, -6.6 - (i % 2) * .4, .2 * (i % 2), 1.71, 0); else put('의자', x + 1.6, -6.2, -.5); }
-  /* 벽 끝: 여기서부터 못 감 */
-  for (const s of [-1, 1]) { const m = flat(.3, 7, { color: 0xf4f1e6 }); m.rotation.x = -Math.PI / 2; m.position.set(s * (B.RULE.stage + 1.1), .012, .3); G.add(m); }
-  for (const z of [-3.2, 3.6]) { const m = flat(B.RULE.stage * 2 + 2.5, .16, { color: 0xf4f1e6 }); m.rotation.x = -Math.PI / 2; m.position.set(0, .01, z); G.add(m); }
-  return G;
-}
+/* 싸움 배경(stages.js). 처음 쓸 때 만들고, 바꾸면 앞의 것은 치움 */
+let stageNow = null;
+function setStage(n) { n = g.STAGES.valid(n); if (stageNow === n) return; const old = rooms.fight, o = g.STAGES.build(n); rooms.fight = o.root; o.root.visible = mode === 'fight'; o.root.dispose = o.dispose; scene.add(o.root); if (old) { scene.remove(old); old.dispose(); } stageNow = n; }
 /* 꾸미기 화면 배경 */
 function studio() {
   const G = new THREE.Group(), fl = flat(60, 48, { color: 0x7fa58f }); fl.rotation.x = -Math.PI / 2; G.add(fl); const w = flat(80, 26, { color: 0x2653ae }); w.position.set(0, 13, -9.2); G.add(w);
@@ -55,7 +32,7 @@ function setup(canvas) {
   post = new THREE.ShaderMaterial({ depthTest: false, depthWrite: false, uniforms: { t: { value: RT.texture }, n: { value: new THREE.Vector2() }, o: { value: new THREE.Vector2() }, s: { value: 1 } }, vertexShader: 'void main(){gl_Position=vec4(position.xy,0.,1.);}',
     fragmentShader: 'precision highp float;uniform sampler2D t;uniform vec2 n,o;uniform float s;void main(){vec2 p=(gl_FragCoord.xy-o)/s,f=fract(p);float k=max(s,1.);p=floor(p)+clamp(f*k,0.,.5)+clamp((f-1.)*k+.5,0.,.5);gl_FragColor=vec4(texture2D(t,p/n).rgb,1.);}' });
   pscene = new THREE.Scene(); const pq = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), post); pq.frustumCulled = false; pscene.add(pq);
-  rooms.make = studio(); rooms.fight = classroom(); scene.add(rooms.make, rooms.fight);
+  rooms.make = studio(); scene.add(rooms.make); setStage(g.STAGES.LIST[0]);
   dark = flat(90, 50, { color: 0x14122a, transparent: true, opacity: 0, depthWrite: false }); dark.position.set(0, 8, -2.4); scene.add(dark); setMode('make');
 }
 function setMode(m) { mode = m; rooms.make.visible = m === 'make'; rooms.fight.visible = m === 'fight'; dark.visible = m === 'fight'; size(); }
@@ -212,12 +189,17 @@ class Maker {
 
 /* 고르기 칸에 들어가는 작은 그림 */
 let TR, ts, tc; const cache = new Map();
+const tiny = () => { if (!TR) { TR = new THREE.WebGLRenderer({ canvas: document.createElement('canvas'), antialias: false, alpha: true, preserveDrawingBuffer: true }); TR.setSize(96, 96, false); ts = new THREE.Scene(); lights(ts); tc = new THREE.PerspectiveCamera(20, 1, .1, 60); } };
 function thumb(l, kind, w) {
   const k = kind + (w || '') + JSON.stringify(l); if (cache.has(k)) return cache.get(k);
-  if (!TR) { TR = new THREE.WebGLRenderer({ canvas: document.createElement('canvas'), antialias: false, alpha: true, preserveDrawingBuffer: true }); TR.setSize(96, 96, false); ts = new THREE.Scene(); lights(ts); tc = new THREE.PerspectiveCamera(20, 1, .1, 60); }
+  tiny();
   const c = F.toThree(THREE, l), a = kind === 'gun' && F.gear(THREE, c, w), p = a ? F.act(w, '준비', 0, c.off) : F.pose(kind === 'body' ? '준비' : '서기', 0); c.apply(p); if (a) a.update(p); c.root.rotation.y = kind === 'face' ? 0 : kind === 'body' || a ? 1.25 : .5; ts.add(c.root); const y = c.joints.hips.position.y + 2.18;
   if (a) { tc.position.set(.75, 2.7, 16.5); tc.lookAt(.75, 2.55, 0); } else if (kind === 'body') { tc.position.set(0, 2.6, 15.5); tc.lookAt(0, 2.4, 0); } else if (kind === 'face') { tc.position.set(0, y - .08, 3); tc.lookAt(0, y - .08, 0); } else { tc.position.set(0, y + .12, 4.1); tc.lookAt(0, y + .05, 0); }
   TR.render(ts, tc); const u = TR.domElement.toDataURL(); ts.remove(c.root); if (a) a.dispose(); c.dispose(); cache.set(k, u); if (cache.size > 400) cache.delete(cache.keys().next().value); return u;
 }
-g.VIEW = { setup, setMode, size, Fight, Maker, thumb, get info() { return { calls: R.info.render.calls, tris: R.info.render.triangles, geo: R.info.memory.geometries, dots: [RT.width, RT.height], mode, scene, cam, frame: fr }; } };
+/* 배경 고르기 칸의 그림. 한 번만 그리고 바로 치움 */
+function stageThumb(n) {
+  const k = 'stage' + n; if (cache.has(k)) return cache.get(k); tiny(); const o = g.STAGES.build(n), c = new THREE.PerspectiveCamera(FOV, 16 / 9, .1, 120); c.position.set(0, 4.6, 27); c.lookAt(0, 4, 0); ts.add(o.root); TR.setSize(192, 108, false); TR.render(ts, c); const u = TR.domElement.toDataURL(); TR.setSize(96, 96, false); ts.remove(o.root); o.dispose(); cache.set(k, u); return u;
+}
+g.VIEW = { setup, setMode, setStage, stageThumb, size, Fight, Maker, thumb, get info() { return { calls: R.info.render.calls, tris: R.info.render.triangles, geo: R.info.memory.geometries, dots: [RT.width, RT.height], mode, scene, cam, frame: fr, stage: stageNow }; } };
 })(typeof globalThis !== 'undefined' ? globalThis : window);
