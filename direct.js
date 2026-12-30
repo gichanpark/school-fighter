@@ -56,6 +56,11 @@ class DuoTransport {
   fail() { this.drop(); if (this.live && this.host && this.tries < TRIES) this.again = setTimeout(() => { if (this.live && this.others) this.offer(); }, 2500); }
   drop() { clearTimeout(this.wait); clearTimeout(this.again); const { pc, ch } = this; this.pc = this.ch = null; this.id = 0; this.lastWin = -1e9; if (ch) ch.onopen = ch.onclose = ch.onmessage = null; try { ch?.close(); } catch {} try { pc?.close(); } catch {} }
 
+  /* 미리 받아 두기 */
+  static warm() { (g.TRANSPORT || g.PhotonTransport)?.warm?.(); }
+  /* 끊긴 뒤 같은 코드로 돌아가기. 상대 쪽도 새 사람이 들어온 것으로 보고 번호를 처음부터 셈 */
+  again(code, host, h) { this.drop(); this.tries = 0; this.fresh(); this.met = false; return this.base.again(code, host, h); }
+
   /* 지금 상대 신호가 직접 오고 있는지 */
   get direct() { return performance.now() - this.lastWin < 1500; }
   get share() { const [a, b] = this.won; return a + b ? b / (a + b) : 0; }

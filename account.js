@@ -5,23 +5,25 @@
 (function (g) {
 'use strict';
 const URL = 'https://ubnfeuwzudjjcpzpicwg.supabase.co', KEY = 'sb_publishable_4Q1YrrbbiPTvsNW7tNlGfA_coCgFIyw';
+/* 서버가 대답을 안 하면 12초 뒤에 놓음(안 그러면 로딩이 끝없이 돎) */
+const quick = (u, o = {}) => { const c = new AbortController(), t = setTimeout(() => c.abort(), 12000); if (o.signal) o.signal.aborted ? c.abort() : o.signal.addEventListener('abort', () => c.abort()); return fetch(u, { ...o, signal: c.signal }).finally(() => clearTimeout(t)); };
 const SAY = { username: '아이디는 영어 소문자, 숫자, _로 3~16글자야', password: '비밀번호는 6글자부터야', taken: '이미 있는 아이디야', busy: '지금 여기서 가입이 너무 많아. 조금 있다 다시 해 줘', login: '아이디나 비밀번호가 틀렸어', net: '서버에 연결을 못 했어. 인터넷을 봐 줘', server: '서버에서 문제가 났어. 다시 해 줘', locked: '캐릭터는 한 번 정하면 못 바꿔', has: '이 계정엔 이미 캐릭터가 있어', name: '이름은 한글, 영어, 숫자로 1~6글자야', no_coins: '코인이 모자라', already: '이미 가진 거야', not_owned: '안 가진 거야', banned: '정지된 계정이야', op_banned: '상대가 정지된 계정이야', not_admin: '관리자만 할 수 있어', not_owner: '주인 관리자만 할 수 있어', no_user: '없는 회원이야', bad_item: '없는 장비야', bad_amount: '코인은 0부터 100000까지야', bad_input: '적은 걸 다시 봐 줘', empty: '코인, 장비, 메시지 중에 하나는 넣어 줘', protected: '관리자는 정지하거나 지울 수 없어', last_item: '무기 하나, 옷 하나는 남겨야 해', no_mail: '없거나 기간이 끝난 우편이야', got_already: '이미 받은 우편이야', no_character: '캐릭터부터 만들어 줘' };
 const KEYS = /^(no_coins|already|not_owned|banned|op_banned|not_admin|not_owner|no_user|bad_item|bad_amount|bad_input|empty|protected|last_item|no_mail|got_already|no_character)$/;
 const bad = (k, detail) => Object.assign(new Error(SAY[k] || SAY.server), { code: k, detail });
 /* 고칠 수 없는 모습(look, 그중 옷 색만 바꿀 수 있음)과 바꿀 수 있는 옷(wear)은 칸이 따로임 */
 const split = l => { const { wear, ...look } = l; return { look, wear }; }, join = r => r && { name: r.name, look: { ...r.look, wear: r.wear }, weapon: r.weapon };
-function fail(e) { const m = String(e?.message || ''); if (e?.name === 'AuthRetryableFetchError' || /fetch|network|load failed/i.test(m)) return bad('net', m); const k = m.match(KEYS)?.[1]; if (k) return bad(k, m); if (/look_locked/.test(m) || e?.code === '42501') return bad('locked', m); if (e?.code === '23505') return bad('has', m); if (e?.code === '23514') return bad('name', m); return bad('server', m); }
+function fail(e) { const m = String(e?.message || ''); if (e?.name === 'AuthRetryableFetchError' || e?.name === 'AbortError' || /fetch|network|load failed|abort/i.test(m)) return bad('net', m); const k = m.match(KEYS)?.[1]; if (k) return bad(k, m); if (/look_locked/.test(m) || e?.code === '42501') return bad('locked', m); if (e?.code === '23505') return bad('has', m); if (e?.code === '23514') return bad('name', m); return bad('server', m); }
 
 class Account {
-  constructor() { this.sb = g.supabase.createClient(URL, KEY, { auth: { storageKey: 'yi-fighter-auth', persistSession: true, autoRefreshToken: true, detectSessionInUrl: false } }); this.busy = Promise.resolve(); }
+  constructor() { this.sb = g.supabase.createClient(URL, KEY, { auth: { storageKey: 'yi-fighter-auth', persistSession: true, autoRefreshToken: true, detectSessionInUrl: false }, global: { fetch: quick } }); this.busy = Promise.resolve(); }
   /* 전에 로그인했으면 그대로 이어서 */
   async resume() { const { data } = await this.sb.auth.getSession(); return this.#in(data?.session?.user); }
   #in(u) { this.uid = u?.id || null; this.username = u?.app_metadata?.username || ''; return !!u; }
   /* 가입 함수가 살아 있는지만 봄(빈 가입이라 계정은 안 생김) */
-  static async check() { const r = await fetch(URL + '/functions/v1/signup', { method: 'POST', headers: { apikey: KEY, 'Content-Type': 'application/json' }, body: '{}' }); return (await r.json()).error; }
+  static async check() { const r = await quick(URL + '/functions/v1/signup', { method: 'POST', headers: { apikey: KEY, 'Content-Type': 'application/json' }, body: '{}' }); return (await r.json()).error; }
   async signup(username, password) {
     username = username.trim().toLowerCase(); if (!/^[a-z0-9_]{3,16}$/.test(username)) throw bad('username'); if (password.length < 6) throw bad('password');
-    let r; try { r = await fetch(URL + '/functions/v1/signup', { method: 'POST', headers: { apikey: KEY, 'Content-Type': 'application/json' }, body: JSON.stringify({ username, password }) }); } catch (e) { throw bad('net', e.message); }
+    let r; try { r = await quick(URL + '/functions/v1/signup', { method: 'POST', headers: { apikey: KEY, 'Content-Type': 'application/json' }, body: JSON.stringify({ username, password }) }); } catch (e) { throw bad('net', e.message); }
     if (!r.ok) { const j = await r.json().catch(() => ({})); throw bad(j.error || 'server', r.status); } return this.login(username, password);
   }
   async login(username, password) { const { data, error } = await this.sb.auth.signInWithPassword({ email: username.trim().toLowerCase() + '@school-fighter.invalid', password }); if (error) throw /invalid_credentials|Invalid login/i.test((error.code || '') + error.message) || error.status === 400 ? bad('login', error.message) : fail(error); this.#in(data.user); }
