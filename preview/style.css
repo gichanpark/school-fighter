@@ -155,12 +155,13 @@ body.kb #pad{display:none}body.kb #keys{display:block}
 .phone .tool{min-height:40px;padding:0 9px}
 .phone #msg{position:absolute;z-index:3;left:50%;top:50px;transform:translateX(-50%);max-width:90%;white-space:normal;word-break:keep-all;background:var(--ink);color:#fff;border:2px solid #fff;border-radius:6px;padding:6px 12px}.phone #msg:empty{display:none}
 .phone .acts{left:max(4px,var(--sl));right:4px;bottom:max(4px,var(--sb));gap:3px}.phone .acts button{padding:0}
-.phone.h480 .app{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+/* 낮은 화면은 고르는 목록을 되도록 크게 */
+.phone.h480 .app{grid-template-columns:minmax(0,2fr) minmax(0,3fr)}.phone.h480 .acts{grid-auto-flow:row;grid-template-columns:repeat(2,minmax(0,1fr))}.phone.h480 .acts button{min-height:44px;line-height:1.1}.phone.h480 .tabs button{min-height:40px}.phone.h480 .opts{padding-top:8px}.phone.h480 .opts h2:only-of-type{display:none}
 .phone.h480 .zb{gap:8px;padding:4px 8px;margin-bottom:6px;line-height:1.3}.phone.h480 .zb .zi{width:24px;height:24px}.phone.h480 .zb b{font:700 15px/1.3 var(--pix)}.phone.h480 .zb:not(.on) b{display:none}.phone.h480 .opts h2{margin:8px 0 4px}
 .phone .pan{padding-right:var(--sr)}
 .phone.h480 #note{display:none}
 .phone.h480 .go{grid-template-columns:auto minmax(0,1fr);gap:6px;padding:4px 6px max(4px,var(--sb))}.phone.h480 .go button{padding:0 4px}
-.phone.h480 .grid{grid-template-columns:repeat(auto-fill,minmax(80px,1fr))}.phone.h480 .grid.w{grid-template-columns:repeat(auto-fill,minmax(116px,1fr))}
+.phone.h480 .grid{grid-template-columns:repeat(auto-fill,minmax(80px,1fr))}.phone.h480 .grid.w{grid-template-columns:repeat(auto-fill,minmax(104px,1fr))}
 .phone.h480 .grid.w button img{width:84px;margin:auto}
 .phone.h480 .card{border-width:16px;border-image-width:16px;padding:2px 4px}.phone.h480 .card h2{font-size:18px}.phone.h480 .card p{margin:4px 0 6px}
 .phone.h480 .big{min-height:46px;font-size:18px}
