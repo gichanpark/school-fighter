@@ -4,7 +4,7 @@
 {
 const Fit = window.Fit || { at: e => [e.clientX, e.clientY], done() {}, leave() {}, get w() { return innerWidth; } }; /* 폰 가로 화면은 fit.js */
 const $ = i => document.getElementById(i), F = window.CF, B = window.BAL, S = window.SIM, V = window.VIEW, Z = window.SetUI, M = window.Menus, Loading = M.Loading, K = S.KEY, ST = S.ST;
-const VERSION = 22, STEP = 1000 / 60;
+const VERSION = 23, STEP = 1000 / 60;
 const WC = { 기본: '', 하양: '#eef0f5', 검정: '#3a3f4e', 빨강: '#b83a30', 초록: '#2f7a4d', 노랑: '#e0ae34', 하늘: '#6f9fd8' };
 const DEF = { hair: '단정한', face: '기본', eyes: '기본', brows: '일자', mouth: '다문', glasses: '없음', acc: '없음', skin: '보통', hairColor: '검정', wear: '교복', wearColor: '', build: '보통', headSize: '보통' };
 const GEAR = Object.keys(B.MOVES), LATER = { weapon: B.LATER, wear: B.LATER_WEAR } /* 시작 코인으로는 못 사는 상점 무기와 옷 */, WEARS = Object.keys(B.WEAR);
