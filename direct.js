@@ -37,8 +37,8 @@ class DuoTransport {
 
   /* ---------- 직접 연결(WebRTC). 방장이 말을 걸고 들어온 쪽이 대답함 ---------- */
   peer() {
-    this.drop(); const pc = this.pc = new RTCPeerConnection({ iceServers: [] }), mine = () => this.live && this.pc === pc;
-    pc.onicecandidate = e => { if (mine() && e.candidate) this.base.message({ k: 'rtc', id: this.id, c: e.candidate.toJSON ? e.candidate.toJSON() : e.candidate }); };
+    this.drop(); this.my = []; this.op = []; const pc = this.pc = new RTCPeerConnection({ iceServers: [] }), mine = () => this.live && this.pc === pc;
+    pc.onicecandidate = e => { if (mine() && e.candidate) this.my.push(this.kind(e.candidate)), this.base.message({ k: 'rtc', id: this.id, c: e.candidate.toJSON ? e.candidate.toJSON() : e.candidate }); };
     pc.onconnectionstatechange = () => { if (mine() && pc.connectionState === 'failed') this.fail(); }; this.wait = setTimeout(() => { if (mine() && this.ch?.readyState !== 'open') this.fail(); }, OPEN_MS); this.early = []; return pc;
   }
   use(ch, pc) { ch.binaryType = 'arraybuffer'; this.ch = ch; ch.onmessage = e => { if (this.pc !== pc || !(e.data instanceof ArrayBuffer)) return; const b = new Uint8Array(e.data); for (let i = 0; i + 2 <= b.length;) { const n = b[i] << 8 | b[i + 1]; this.take(b.subarray(i + 2, i + 2 + n), 1); i += 2 + n; } }; ch.onopen = () => { if (this.pc === pc) { clearTimeout(this.wait); this.tries = 0; } }; ch.onclose = () => { if (this.live && this.pc === pc) this.fail(); }; }
@@ -49,12 +49,15 @@ class DuoTransport {
   async signal(m) {
     if (!this.live || typeof RTCPeerConnection === 'undefined') return;
     if (m.s?.type === 'offer' && !this.host) { const pc = this.peer(); this.id = m.id; pc.ondatachannel = e => { if (this.pc === pc) this.use(e.channel, pc); }; await pc.setRemoteDescription(m.s); await this.flush(pc); await pc.setLocalDescription(await pc.createAnswer()); if (this.pc === pc) this.base.message({ k: 'rtc', id: m.id, s: { type: 'answer', sdp: pc.localDescription.sdp } }); return; }
-    const pc = this.pc; if (!pc || m.id !== this.id) return;
+    const pc = this.pc; if (!pc || m.id !== this.id) return; if (m.c) this.op.push(this.kind(m.c));
     if (m.s?.type === 'answer' && this.host) { await pc.setRemoteDescription(m.s); await this.flush(pc); } else if (m.c) { if (pc.remoteDescription) await pc.addIceCandidate(m.c).catch(() => {}); else this.early.push(m.c); }
   }
   async flush(pc) { const l = this.early; this.early = []; for (const c of l) if (this.pc === pc) await pc.addIceCandidate(c).catch(() => {}); }
   /* 안 되거나 끊기면 닫고, 방장이 몇 번 다시 해 봄. 그동안은 포톤으로 감 */
-  fail() { this.drop(); if (this.live && this.host && this.tries < TRIES) this.redo = setTimeout(() => { if (this.live && this.others) this.offer(); }, 2500); }
+  fail() { this.why(); this.drop(); if (this.live && this.host && this.tries < TRIES) this.redo = setTimeout(() => { if (this.live && this.others) this.offer(); }, 2500); }
+  /* 왜 안 됐는지 기록: 주소는 안 적고 종류만(가린 주소 m, 그냥 주소 i, 바깥 주소 x)과 상태만 */
+  why() { const c = l => ['m', 'i', 'x'].map(k => k + l.filter(x => x === k).length).join(''); const { pc } = this; if (pc) this.h.trace?.(`direct ${this.host ? 'host' : 'guest'} try${this.tries} my ${c(this.my)} op ${c(this.op)} ice ${pc.iceConnectionState} ${pc.connectionState} sig ${pc.signalingState}`); }
+  kind(c) { const s = String(c?.candidate || '').split(' '); return !s[4] ? '-' : s[4].endsWith('.local') ? 'm' : s[7] === 'host' ? 'i' : 'x'; }
   drop() { clearTimeout(this.wait); clearTimeout(this.redo); const { pc, ch } = this; this.pc = this.ch = null; this.id = 0; this.lastWin = -1e9; if (ch) ch.onopen = ch.onclose = ch.onmessage = null; try { ch?.close(); } catch {} try { pc?.close(); } catch {} }
 
   /* 미리 받아 두기 */

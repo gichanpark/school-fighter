@@ -47,10 +47,13 @@ class Account {
   async rpc(name, args) { const { data, error } = await this.sb.rpc(name, args); if (error) throw fail(error); return data; }
   /* 방이 어디서 막혔는지를 서버 요청 기록에 한 줄 남김(번호와 걸린 시간만. 없는 이름을 찾는 요청이라 저장되는 건 없음) */
   trace(t) { this.sb.from('catalog').select('kind').eq('name', 'diag ' + String(t).slice(0, 400)).limit(1).then(() => {}, () => {}); }
+  /* 서울 길(supabase/functions/lane) 주소와 로그인 표. 로그인 표는 주소에 안 넣고 붙은 뒤에 보냄 */
+  async lane() { const { data } = await this.sb.auth.getSession(), t = data?.session?.access_token; return t ? { url: Account.LANE, t } : null; }
   /* 상점에 있는 장비 목록 */
   async items() { const { data, error } = await this.sb.from('catalog').select('kind,name').not('price', 'is', null).order('kind').order('name'); if (error) throw fail(error); return data; }
   /* 싸울 상대의 캐릭터. 상대 기기 말이 아니라 저장된 모습을 믿음 */
   async fighter(uid) { const { data, error } = await this.sb.rpc('get_fighter', { p_user: uid }); if (error) throw fail(error); return join(data?.[0]); }
 }
+Account.LANE = URL.replace('https', 'wss') + '/functions/v1/lane?forceFunctionRegion=ap-northeast-2';
 g.Account = Account;
 })(window);

@@ -4,7 +4,7 @@
 {
 const Fit = window.Fit || { at: e => [e.clientX, e.clientY], done() {}, leave() {}, get w() { return innerWidth; } }; /* 폰 가로 화면은 fit.js */
 const $ = i => document.getElementById(i), F = window.CF, B = window.BAL, S = window.SIM, V = window.VIEW, Z = window.SetUI, M = window.Menus, Loading = M.Loading, K = S.KEY, ST = S.ST;
-const VERSION = 18, STEP = 1000 / 60;
+const VERSION = 19, STEP = 1000 / 60;
 const WC = { 기본: '', 하양: '#eef0f5', 검정: '#3a3f4e', 빨강: '#b83a30', 초록: '#2f7a4d', 노랑: '#e0ae34', 하늘: '#6f9fd8' };
 const DEF = { hair: '단정한', face: '기본', eyes: '기본', brows: '일자', mouth: '다문', glasses: '없음', acc: '없음', skin: '보통', hairColor: '검정', wear: '교복', wearColor: '', build: '보통', headSize: '보통' };
 const GEAR = Object.keys(B.MOVES), LATER = { weapon: B.LATER, wear: B.LATER_WEAR } /* 시작 코인으로는 못 사는 상점 무기와 옷 */, WEARS = Object.keys(B.WEAR);
@@ -121,7 +121,7 @@ function hud(s, out, dt) {
 const road = () => { const n = room?.net, p = Math.round((n?.share || 0) * 100), at = (n?.place || '포톤') + ' 서버 거쳐서'; return '연결: ' + (p > 95 ? '패드끼리 바로' : p < 5 ? at : `패드끼리 바로 ${p}%, 나머지는 ${at}`); };
 const grade = a => a <= 80 ? '◎ 좋음' : a <= 150 ? '○ 할 만함' : '△ 느림';
 function finish(s) {
-  G.done = true; const win = s.over === G.me; $('endT').textContent = win ? '이겼다!' : '졌다'; const m = G.play.summary(); $('endN').textContent = `${s.p[0].win} 대 ${s.p[1].win}` + (G.online ? `\n${road()}\n상대까지 왕복 딜레이: 보통 ${m.mid}ms, 느릴 때 ${m.worst}ms, 최고 ${m.max}ms\n멈춰서 기다린 시간: ${(m.stallMs / 1000).toFixed(1)}초 (${m.stalls}번)` + (m.desync ? `\n화면이 어긋나서 다시 맞춘 횟수: ${m.desync}` : '') : ''); $('again').disabled = false; $('again').textContent = '다시 하기'; $('end').hidden = false;
+  G.done = true; const win = s.over === G.me; $('endT').textContent = win ? '이겼다!' : '졌다'; const m = G.play.summary(); if (G.online) acct?.trace?.(`v${VERSION} end ${G.me ? 'guest' : 'host'} ${m.mid}/${m.worst}/${m.max}ms stall${Math.round(m.stallMs)} direct${Math.round((room?.net.share || 0) * 100)} ${room?.net.base?.road || ''} ${room?.net.base?.rts || ''}`); $('endN').textContent = `${s.p[0].win} 대 ${s.p[1].win}` + (G.online ? `\n${road()}\n상대까지 왕복 딜레이: 보통 ${m.mid}ms, 느릴 때 ${m.worst}ms, 최고 ${m.max}ms\n멈춰서 기다린 시간: ${(m.stallMs / 1000).toFixed(1)}초 (${m.stalls}번)` + (m.desync ? `\n화면이 어긋나서 다시 맞춘 횟수: ${m.desync}` : '') : ''); $('again').disabled = false; $('again').textContent = '다시 하기'; $('end').hidden = false;
   $('endC').hidden = !G.online && !G.solo; if (G.online) settle(G.match, G.kits[s.over].uid); else if (G.solo) { if (win) soloSettle(G.solo); else $('endC').textContent = '혼자 연습은 이겨야 코인을 받아'; }
 }
 /* 결과를 서버에 보내고, 상대 결과도 오면 코인을 받음. 화면을 나가도 끝까지 해 봄 */
@@ -178,7 +178,7 @@ setInterval(() => {
   const r = room, on = !!r?.code && !(G && !G.done), e = $('roomStage'); if (!on || r.back) { e.textContent = ''; if (r) r.st = null; return; } const [n, t] = stageOf(r), now = performance.now(); if (r.st !== n) { r.st = n; r.stAt = now; r.stSaid = false; } const s = (now - r.stAt) / 1000 | 0, stuck = n && s >= 12; e.textContent = n ? `${t} · ${s}초${stuck ? `. 안 넘어가면 둘 다 새로고침해 줘 (번호 S${n})` : ''}` : t; if (stuck && !r.stSaid) { r.stSaid = true; acct.trace?.(`v${VERSION} stuck S${n} ${r.host ? 'host' : 'guest'} ${r.net.base?.road || ''}`); }
 }, 500);
 /* 싸움이 진짜로 시작됐는지, 상대 신호가 오는지 한 번 남김 */
-const began = g => { const w = g.me ? 'guest' : 'host'; acct.trace?.(`v${VERSION} start ${w}`); setTimeout(() => { if (G === g) acct.trace?.(`v${VERSION} fight6 ${w} F${g.play.F} op${g.play.opLast} ${Math.round(g.play.stat.rtt)}ms ${room?.net.direct ? 'direct' : room?.net.base?.road || ''}`); }, 6000); };
+const began = g => { const w = g.me ? 'guest' : 'host'; acct.trace?.(`v${VERSION} start ${w}`); setTimeout(() => { if (G === g) acct.trace?.(`v${VERSION} fight6 ${w} F${g.play.F} op${g.play.opLast} ${Math.round(g.play.stat.rtt)}ms ${room?.net.direct ? 'direct' : room?.net.base?.road || ''} ${room?.net.base?.rts || ''}`); }, 6000); };
 const roomMsg = t => { $('roomMsg').textContent = t; $('roomLog').textContent = ''; $('room').classList.remove('bad'); }, nap = ms => new Promise(r => setTimeout(r, ms));
 /* 방이 안 열린 까닭. 번호와 지나온 길을 화면에 남겨서 사진만 봐도 어디서 막혔는지 알 수 있게(기기 주소나 계정은 안 적음) */
 function roomFail(e) { console.warn('방 열기 실패', e.no || e.code, e.detail); if (e.code === 'stop') return roomMsg('그만뒀어'); if (['roomNotFound', 'roomFull', 'roomClosed'].includes(e.code)) return roomMsg(e.message + (e.code === 'roomNotFound' ? '. 코드를 다시 보고, 둘 다 게임을 새로고침한 다음 해 봐' : '')); roomMsg(`${e.message}. 다시 눌러 보고, 또 그러면 이 화면을 찍어서 보내 줘. (번호 ${e.no || e.code || '?'})`); $('roomLog').textContent = `v${VERSION} · ${new Date().toTimeString().slice(0, 5)} · ${e.log || e.detail || ''}`; $('room').classList.add('bad'); $('room').scrollTop = 0; } const Transport = () => window.DuoTransport || window.TRANSPORT || window.PhotonTransport;
@@ -192,7 +192,7 @@ async function openRoom(host, code) {
     /* 바꾸던 장비가 저장될 때까지. 오래 걸리면 그냥 감(상대한테 알릴 때 다시 기다림) */
     Loading.step('새 버전인지 보는 중'); if (!await fresh(true)) return; if (cut.signal.aborted) throw Object.assign(new Error('그만뒀어'), { code: 'stop' });
     Loading.step('장비 저장 기다리는 중'); await Promise.race([acct.busy.catch(() => {}), nap(6000), new Promise(x => cut.signal.addEventListener('abort', x))]); if (cut.signal.aborted) throw Object.assign(new Error('그만뒀어'), { code: 'stop' });
-    r.net = await Transport().open({ code, sb: acct.sb, rpc: (n, a) => acct.rpc(n, a), trace: t => acct.trace?.(`v${VERSION} ${t}`), step: t => Loading.step(t), signal: cut.signal,
+    r.net = await Transport().open({ code, sb: acct.sb, rpc: (n, a) => acct.rpc(n, a), lane: () => acct.lane?.(), trace: t => acct.trace?.(`v${VERSION} ${t}`), step: t => Loading.step(t), signal: cut.signal,
       joined: () => { if (room !== r) return; r.bye = false; r.since = performance.now(); hello(); }, bye: () => { r.bye = true; }, closed: m => { if (room === r) lost(r, m); }, message: m => { if (room === r) onMessage(m); },
       left: () => { if (room !== r) return; if (fight() || G && r.bye || !host && r.bye) return over('상대가 나갔어'); r.op = null; r.since = 0; if (host && !G) { roomScreen(); roomMsg('친구가 나갔어. 방은 그대로 있어.'); } else gone(r); },
       bytes: b => { if (room !== r) return; if (G?.online && b[1] === G.play.no) G.play.recv(b); else if (((b[1] - r.no) & 255) - 1 < 8 && b[1] !== (r.no & 255) && r.early.length < 900) r.early.push(b); /* 직접 온 신호는 '시작' 말보다 먼저 올 수 있어서, 다음 싸움 것이면 들고 있음 */ } });
