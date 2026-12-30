@@ -11,7 +11,7 @@ const HOLD = 2000 /* 순서를 기다리며 들고 있는 신호 수 */, OPEN_MS
 class DuoTransport {
   static async open(h) {
     const d = new DuoTransport(); d.h = h; d.live = true; d.host = false; d.tries = 0; d.fresh(); d.score();
-    d.base = await (g.TRANSPORT || g.PhotonTransport).open({ ...h,
+    d.base = await (g.TRANSPORT || g.LobbyTransport || g.PhotonTransport).open({ ...h, rx: () => d.rx, easy: () => performance.now() - d.lastWin < 600,
       joined: n => { d.drop(); d.tries = 0; d.fresh(); d.met = false; h.joined?.(n); },
       left: () => { d.drop(); d.fresh(); h.left?.(); },
       closed: (m, c) => { d.drop(); h.closed?.(m, c); },
@@ -20,13 +20,14 @@ class DuoTransport {
     return d;
   }
   /* 번호를 처음부터 */
-  fresh() { this.tx = 0; this.rx = 0; this.held = new Map(); }
+  fresh() { this.tx = 0; this.rx = 0; this.held = new Map(); this.tail = []; }
   /* 어느 길이 먼저 왔는지 세기(싸움마다 새로) */
   score() { this.won = [0, 0]; this.lastWin = -1e9; }
   bytes(b) {
     const f = new Uint8Array(4 + b.length); new DataView(f.buffer).setUint32(0, this.tx); f.set(b, 4);
     if (this.base.bytes(f) === false) return false; this.tx++;
-    const c = this.ch; if (c?.readyState === 'open' && c.bufferedAmount < 65536) try { c.send(f); } catch {} return true;
+    /* 바로 가는 길은 가끔 잃어버려서, 바로 앞 신호 세 개를 같이 실어 보냄 */
+    const c = this.ch; if (c?.readyState === 'open' && c.bufferedAmount < 65536) { const l = [...this.tail, f], p = new Uint8Array(l.reduce((n, x) => n + 2 + x.length, 0)); let i = 0; for (const x of l) { p[i] = x.length >> 8; p[i + 1] = x.length & 255; p.set(x, i + 2); i += 2 + x.length; } try { c.send(p); } catch {} } if (f.length < 200) { this.tail.push(f); if (this.tail.length > 3) this.tail.shift(); } return true;
   }
   take(f, road) {
     if (!this.live || f.length < 5) return; const n = new DataView(f.buffer, f.byteOffset, f.byteLength).getUint32(0); if (n < this.rx || this.held.has(n) || this.held.size >= HOLD && n !== this.rx) return;
@@ -40,7 +41,7 @@ class DuoTransport {
     pc.onicecandidate = e => { if (mine() && e.candidate) this.base.message({ k: 'rtc', id: this.id, c: e.candidate.toJSON ? e.candidate.toJSON() : e.candidate }); };
     pc.onconnectionstatechange = () => { if (mine() && pc.connectionState === 'failed') this.fail(); }; this.wait = setTimeout(() => { if (mine() && this.ch?.readyState !== 'open') this.fail(); }, OPEN_MS); this.early = []; return pc;
   }
-  use(ch, pc) { ch.binaryType = 'arraybuffer'; this.ch = ch; ch.onmessage = e => { if (this.pc === pc && e.data instanceof ArrayBuffer) this.take(new Uint8Array(e.data), 1); }; ch.onopen = () => { if (this.pc === pc) { clearTimeout(this.wait); this.tries = 0; } }; ch.onclose = () => { if (this.live && this.pc === pc) this.fail(); }; }
+  use(ch, pc) { ch.binaryType = 'arraybuffer'; this.ch = ch; ch.onmessage = e => { if (this.pc !== pc || !(e.data instanceof ArrayBuffer)) return; const b = new Uint8Array(e.data); for (let i = 0; i + 2 <= b.length;) { const n = b[i] << 8 | b[i + 1]; this.take(b.subarray(i + 2, i + 2 + n), 1); i += 2 + n; } }; ch.onopen = () => { if (this.pc === pc) { clearTimeout(this.wait); this.tries = 0; } }; ch.onclose = () => { if (this.live && this.pc === pc) this.fail(); }; }
   async offer() {
     if (!this.live || typeof RTCPeerConnection === 'undefined') return; this.tries++; const pc = this.peer(); this.id = Math.random() * 1e9 | 0;
     try { this.use(pc.createDataChannel('g', { ordered: false, maxRetransmits: 0 }), pc); await pc.setLocalDescription(await pc.createOffer()); if (this.pc === pc) this.base.message({ k: 'rtc', id: this.id, s: { type: 'offer', sdp: pc.localDescription.sdp } }); } catch (e) { console.warn('직접 연결 준비 실패', e?.name); if (this.pc === pc) this.fail(); }
@@ -53,11 +54,11 @@ class DuoTransport {
   }
   async flush(pc) { const l = this.early; this.early = []; for (const c of l) if (this.pc === pc) await pc.addIceCandidate(c).catch(() => {}); }
   /* 안 되거나 끊기면 닫고, 방장이 몇 번 다시 해 봄. 그동안은 포톤으로 감 */
-  fail() { this.drop(); if (this.live && this.host && this.tries < TRIES) this.again = setTimeout(() => { if (this.live && this.others) this.offer(); }, 2500); }
-  drop() { clearTimeout(this.wait); clearTimeout(this.again); const { pc, ch } = this; this.pc = this.ch = null; this.id = 0; this.lastWin = -1e9; if (ch) ch.onopen = ch.onclose = ch.onmessage = null; try { ch?.close(); } catch {} try { pc?.close(); } catch {} }
+  fail() { this.drop(); if (this.live && this.host && this.tries < TRIES) this.redo = setTimeout(() => { if (this.live && this.others) this.offer(); }, 2500); }
+  drop() { clearTimeout(this.wait); clearTimeout(this.redo); const { pc, ch } = this; this.pc = this.ch = null; this.id = 0; this.lastWin = -1e9; if (ch) ch.onopen = ch.onclose = ch.onmessage = null; try { ch?.close(); } catch {} try { pc?.close(); } catch {} }
 
   /* 미리 받아 두기 */
-  static warm() { (g.TRANSPORT || g.PhotonTransport)?.warm?.(); }
+  static warm() { (g.TRANSPORT || g.LobbyTransport || g.PhotonTransport)?.warm?.(); }
   /* 끊긴 뒤 같은 코드로 돌아가기. 상대 쪽도 새 사람이 들어온 것으로 보고 번호를 처음부터 셈 */
   again(code, host, h) { this.drop(); this.tries = 0; this.fresh(); this.met = false; return this.base.again(code, host, h); }
 

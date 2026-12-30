@@ -45,6 +45,8 @@ class Account {
   soloWin(id) { return this.rpc('solo_win', { p_id: id }); }
   /* 우편함, 관리자 메뉴가 부르는 서버 함수. 누가 부를 수 있는지는 서버가 정함 */
   async rpc(name, args) { const { data, error } = await this.sb.rpc(name, args); if (error) throw fail(error); return data; }
+  /* 방이 어디서 막혔는지를 서버 요청 기록에 한 줄 남김(번호와 걸린 시간만. 없는 이름을 찾는 요청이라 저장되는 건 없음) */
+  trace(t) { this.sb.from('catalog').select('kind').eq('name', 'diag ' + String(t).slice(0, 400)).limit(1).then(() => {}, () => {}); }
   /* 상점에 있는 장비 목록 */
   async items() { const { data, error } = await this.sb.from('catalog').select('kind,name').not('price', 'is', null).order('kind').order('name'); if (error) throw fail(error); return data; }
   /* 싸울 상대의 캐릭터. 상대 기기 말이 아니라 저장된 모습을 믿음 */
