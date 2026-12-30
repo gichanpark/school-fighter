@@ -69,7 +69,7 @@ async function sync() { await acct.busy.catch(() => {}); const c = await acct.ch
 
 /* ---------- 소리 ---------- */
 const wake = () => { F.sound.load(window.asset('lib/sfx.mp3')); window.Music.wake(); };
-for (const e of ['pointerdown', 'touchend', 'keydown']) addEventListener(e, wake, true);
+for (const e of ['pointerdown', 'touchend', 'keydown']) addEventListener(e, wake, { capture: true, passive: true });
 /* 창이 꺼지면 소리도 끊기(다른 앱, 최근 앱 화면, 화면 끄기). 최근 앱 화면에서는 hidden이 안 올 수 있어서 blur도 봄 */
 const rest = v => { F.sound.rest(v); window.Music.rest(v); };
 document.addEventListener('visibilitychange', () => rest(document.hidden)); for (const e of ['blur', 'pagehide']) addEventListener(e, () => rest(true)); document.addEventListener('freeze', () => rest(true)); for (const e of ['focus', 'pageshow']) addEventListener(e, () => { if (!document.hidden) rest(false); });
@@ -90,7 +90,7 @@ $('hud').addEventListener('pointerdown', e => { if (e.pointerType !== 'mouse') d
 addEventListener('pointermove', e => { if (!sp || e.pointerId !== sp.id) return; const [px, py] = Fit.at(e); let x = px - sp.x, y = py - sp.y; const d = Math.hypot(x, y), M = 52; if (d > M * 1.5) { sp.x += x * (1 - M * 1.5 / d); sp.y += y * (1 - M * 1.5 / d); x = px - sp.x; y = py - sp.y; } stick = (x < -15 ? K.L : 0) | (x > 15 ? K.R : 0) | (y < -30 && -y > Math.abs(x) * .7 ? K.U : 0) | (y > 28 && y > Math.abs(x) * .7 ? K.D : 0); const k = Math.min(1, M / Math.max(1, Math.hypot(x, y))); knob(x * k, y * k); });
 for (const n of ['pointerup', 'pointercancel']) addEventListener(n, e => { if (sp && e.pointerId === sp.id) { sp = null; stick = 0; knob(0, 0); } });
 document.querySelectorAll('.btns button').forEach(b => { const k = b.dataset.k, dn = e => { e.preventDefault(); try { b.setPointerCapture(e.pointerId); } catch {} press(k, true); b.classList.add('on'); navigator.vibrate?.(8); }, up = () => { press(k, false); b.classList.remove('on'); }; b.addEventListener('pointerdown', dn); for (const n of ['pointerup', 'pointercancel', 'lostpointercapture']) b.addEventListener(n, up); });
-for (const n of ['contextmenu', 'dblclick', 'gesturestart']) addEventListener(n, e => { if (screen === 'fight') e.preventDefault(); }); document.addEventListener('touchmove', e => { if (screen === 'fight' && !e.target.closest?.('#end')) e.preventDefault(); }, { passive: false });
+for (const n of ['contextmenu', 'dblclick', 'gesturestart']) addEventListener(n, e => { if (screen === 'fight') e.preventDefault(); }); $('hud').addEventListener('touchmove', e => { if (!e.target.closest?.('#end')) e.preventDefault(); }, { passive: false }); /* 문서 전체에 달면 모든 메뉴의 스크롤이 이 코드를 기다리느라 끊김 */
 
 /* ---------- 싸움 ---------- */
 let G = null; /* { play, fight, bot, me, kits, online, acc } */
@@ -159,7 +159,7 @@ function loop(now) {
     while (G.acc >= STEP) { const v = sample(); sample.last = v; const inp = G.auto ? G.auto(P.state) : v; if (!G.online) { const f = P.F + B.RULE.inputDelay, b = G.bot ? G.bot(P.state) : 0; P.inp[1 - G.me][f] = b; P.opLast = f; } if (!P.advance(inp)) { tapped |= v & 240; G.acc = 0; ok = false; break; } G.acc -= STEP; }
     if (G.online) { P.ping(); G.still = ok ? 0 : G.still + dt; put('wt', G.still > .35, v => $('wait').hidden = !v); if (performance.now() - P.stat.lastIn > 9000 && !G.done) { over('상대한테서 신호가 끊겼어'); } }
     if (G) { const s = P.state, [v0, v1, a, pace] = scene(P, clamp01(G.acc / STEP)), out = G.fight.update(v0, v1, a, dt, pace); hud(v1, out, dt); if (s.ph === 3 && !G.done && s.pt > B.RULE.maxRollback + 2) finish(s); }
-  } else maker.update(dt);
+  } else if (!Fit.moving?.()) maker.update(dt);
   if (net && room) try { net.end(); } catch (e) { console.warn(e); }
 }
 const clamp01 = v => v < 0 ? 0 : v > 1 ? 1 : v;

@@ -42,6 +42,50 @@
   if (vv) { vv.addEventListener('resize', function () { if (typing) { fit(); show(); } }); vv.addEventListener('scroll', function () { if (typing) fit(); }); }
   fit();
 
+  /* ---------- 돌려 그린 화면(turn)의 스크롤: 브라우저마다 돌아간 칸을 미는 방향을 다르게 봐서 직접 움직임 ----------
+     끌면 목록이 따라오고, 놓으면 미끄러지고, 끌다 놓은 자리의 버튼은 안 눌림. 진짜 가로 화면은 브라우저가 하는 그대로 */
+  var dr = null, fling = null, block = 0, quiet = 0;
+  function now() { return performance.now(); }
+  /* t에서 위로 올라가며 이 방향(ax 0 가로, 1 세로)으로 밀 수 있는 칸. 안쪽이 끝까지 갔으면 바깥 칸, 다 끝이면 제일 안쪽 */
+  function scroller(t, ax, go) {
+    var first = null, e, o, max, at;
+    for (e = t; e && e !== document.body && e.nodeType === 1; e = e.parentNode) {
+      max = ax ? e.scrollHeight - e.clientHeight : e.scrollWidth - e.clientWidth; if (max < 2) continue;
+      o = getComputedStyle(e)[ax ? 'overflowY' : 'overflowX']; if (o !== 'auto' && o !== 'scroll') continue;
+      at = ax ? e.scrollTop : e.scrollLeft; if (go > 0 ? at < max - 1 : at > 1) return e; first = first || e;
+    }
+    return first;
+  }
+  function put(d, to) { var k = d.ax ? 'scrollTop' : 'scrollLeft', max = d.ax ? d.el.scrollHeight - d.el.clientHeight : d.el.scrollWidth - d.el.clientWidth, v = Math.max(0, Math.min(max, to)); d.at = v; d.el[k] = v; return v === to; }
+  F.moving = function () { return now() < quiet; }; /* 목록이 움직이는 동안은 뒤의 3D를 쉬게 해서 안 끊기게 */
+  window.addEventListener('pointerdown', function (e) {
+    var was = fling; fling = null; block = 0; if (dr) { dr = null; return; }
+    if (!F.turn || (e.pointerType === 'mouse' && !window.FORCE_PHONE) || e.isPrimary === false) return;
+    if (was) block = now() + 1000; /* 미끄러지는 목록을 짚어 세운 것은 버튼을 누른 게 아님 */
+    var p = F.at(e); dr = { id: e.pointerId, t: e.target, x: p[0], y: p[1], el: null, log: [] };
+  }, true);
+  window.addEventListener('pointermove', function (e) {
+    var d = dr; if (!d || e.pointerId !== d.id) return; if (!F.turn) { dr = null; return; }
+    var p = F.at(e), x = p[0] - d.x, y = p[1] - d.y, t = now();
+    if (!d.el) {
+      if (Math.sqrt(x * x + y * y) < 8) return;
+      d.ax = Math.abs(y) >= Math.abs(x) ? 1 : 0; d.el = scroller(d.t, d.ax, -(d.ax ? y : x)); if (!d.el) { dr = null; return; }
+      d.at = d.ax ? d.el.scrollTop : d.el.scrollLeft; d.last = p[d.ax]; d.log.push([t, d.last]); return;
+    }
+    put(d, d.at - (p[d.ax] - d.last)); d.last = p[d.ax]; d.log.push([t, d.last]); while (d.log.length > 2 && t - d.log[0][0] > 100) d.log.shift();
+  }, true);
+  window.addEventListener('pointerup', function (e) {
+    var d = dr; if (!d || e.pointerId !== d.id) return; dr = null; if (!d.el) return; var t = now(), a = d.log[0], b = d.log[d.log.length - 1]; block = t + 400;
+    var v = b[0] > a[0] && t - b[0] < 60 ? Math.max(-4, Math.min(4, (a[1] - b[1]) / (b[0] - a[0]))) : 0; if (Math.abs(v) < .1) return;
+    fling = d; requestAnimationFrame(function step() { if (fling !== d) return; var n = now(), dt = Math.min(50, n - t); t = n; if (F.turn && put(d, d.at + v * dt) && Math.abs(v *= Math.exp(-dt / 325)) > .02) requestAnimationFrame(step); else fling = null; });
+  }, true);
+  window.addEventListener('pointercancel', function (e) { if (dr && e.pointerId === dr.id) dr = null; }, true);
+  window.addEventListener('click', function (e) { if (now() < block) { block = 0; e.preventDefault(); e.stopPropagation(); } }, true);
+  /* 고르기 목록이 아래로 더 있으면 "더 있어"를 붙임 */
+  function more() { var o = document.getElementById('opts'); if (o) o.classList[F.phone && o.scrollHeight - o.clientHeight - o.scrollTop > 16 ? 'add' : 'remove']('more'); }
+  document.addEventListener('scroll', function () { if (F.phone) { quiet = now() + 150; more(); } }, { capture: true, passive: true });
+  setInterval(more, 500);
+
   /* ---------- 안 되는 기기: 까닭과 할 일을 알려 줌 ---------- */
   var old = false; try { new Function('class A{#x=1;static{}};var o={};o.a||=1;return o?.a??2'); } catch (e) { old = e instanceof SyntaxError; }
   var app = /KAKAOTALK|Instagram|FBAN|FBAV|NAVER\(inapp|Line\//i.test(navigator.userAgent), first = '';
