@@ -41,11 +41,11 @@ class LobbyTransport {
     }, late = setTimeout(() => stop('T'), 9000);
     try {
       const a = await this.h.lane(); if (over) return; if (!this.live || !a) return stop('login'); ws = new WebSocket(a.url); this.dialWs = ws; ws.onclose = e => stop(e?.code); ws.onerror = () => {};
-      ws.onopen = () => ws.send(JSON.stringify({ t: a.t, c: code }));
+      ws.onopen = () => ws.send(JSON.stringify({ t: a.t, c: code, k: this.key }));
       ws.onmessage = e => {
         if (typeof e.data !== 'string') return; let m; try { m = JSON.parse(e.data); } catch { return; }
-        if (m.lane === 1 && !ok) { if (!this.live || this.code !== code) return stop(); ok = true; clearTimeout(late); this.dialing = null; if (!this.told) { this.told = true; this.note('서울 길', t0, true); } const old = this.lane; this.lane = ws; this.up.L = true; this.beat.L = -1e9; if (old) setTimeout(() => { old.onclose = null; try { old.close(); } catch {} }, 1500); this.tick(); }
-        /* 이 일꾼은 곧 쉼: 새 줄을 잇고 옮겨 탐 */ else if (m.lane === 2) { if (this.lane === ws && this.peer) this.startL(); } else if (!m.lane) this.recv(m, 'L');
+        if (m.lane === 1 && !ok) { if (!this.live || this.code !== code) return stop(); ok = true; clearTimeout(late); this.dialing = null; if (!this.told) { this.told = true; this.note('서울 길', t0, true); } const old = this.lane; this.lane = ws; this.up.L = true; this.heardL = now(); this.beat.L = -1e9; if (old) setTimeout(() => { old.onclose = null; try { old.close(); } catch {} }, 1500); this.tick(); }
+        /* 이 일꾼은 곧 쉼: 새 줄을 잇고 옮겨 탐 */ else if (m.lane === 2) { if (this.lane === ws && this.peer) this.startL(); } else if (!m.lane) { this.heardL = now(); this.recv(m, 'L'); }
       };
     } catch (e) { stop(e?.name); }
   }
@@ -70,7 +70,7 @@ class LobbyTransport {
 
   /* ---------- 보내기 ---------- */
   fight() { return this.out.length > 0 || now() - (this.lastF || -1e9) < 3000; }
-  raw(o, L) { const p = { k: this.key, e: this.ep, h: this.host ? 1 : 0, ...o }; if (L === 'S') { if (this.up.S) this.ch.send({ type: 'broadcast', event: 'p', payload: p }).catch?.(() => {}); } else if (L === 'P') this.ph?.message(p); else if (L === 'L') { const w = this.lane, j = JSON.stringify(p); if (w?.readyState !== 1 || j.length > LANE_MAX || w.bufferedAmount > 30000) return false; w.send(j); } else if (this.box) this.box.out.push(p); return true; }
+  raw(o, L) { const p = { k: this.key, e: this.ep, h: this.host ? 1 : 0, ...o }; if (L === 'S') { if (this.up.S) this.ch.send({ type: 'broadcast', event: 'p', payload: p }).catch?.(() => {}); } else if (L === 'P') this.ph?.message(p); else if (L === 'L') { const w = this.lane, j = JSON.stringify(p).replace(/[\u0080-\uffff]/g, c => '\\u' + c.charCodeAt(0).toString(16).padStart(4, '0')); if (w?.readyState !== 1 || j.length > LANE_MAX || w.bufferedAmount > 30000) return false; w.send(j); } else if (this.box) this.box.out.push(p); return true; }
   all(o) { if (this.up.S) this.raw(o, 'S'); if (this.up.L) this.raw(o, 'L'); if (this.up.P) this.raw(o, 'P'); if (this.up.H && (!this.fresh('S') || this.fresh('H') || !this.peer)) this.raw(o, 'H'); }
   fresh(L) { return this.up[L] && now() - this.seen[L] < 3500; }
   /* 싸움 신호가 지금 어디로 제일 빨리 가는지. 비슷하면 안 바꿈 */
@@ -86,6 +86,8 @@ class LobbyTransport {
     const L = this.main(), P = this.fresh('P') || this.fresh('L'), easy = !!this.h.easy?.(), G = L === 'H' ? GAP_H : GAP, since = t - this.sent; for (const X of ['L', 'P']) if (this.up[X] && t - (this.beat[X] ?? -1e9) > (this.rt[X] === undefined ? 300 : BEAT)) { this.beat[X] = t; this.raw(this.say_(X, true), X); } /* 빠른 길이 살아 있는지, 얼마나 빠른지 */
     /* 서울 길로 보냈는데 받았다는 말이 너무 늦음: 막힌 것으로 보고, 그 길로 뭔가 다시 올 때까지 안 믿음 */
     if (this.out[0]?.via === 'L' && t - this.out[0].born > Math.max(600, 3 * (this.rt.L || 0))) this.seen.L = -1e9;
+    /* 줄이 소리 없이 죽었을 수 있으니 오래 조용하면 새로 이음 */
+    if (this.up.L && t - this.heardL > 7000) this.lane?.onclose?.({ code: 'quiet' });
     /* 못 간 신호: 아직 안 보냈거나, 보냈는데 받았다는 말이 늦는 것 */
     const need = since < G ? [] : this.out.filter(x => t - (x.at || x.born) > (x.at ? x.via === 'P' ? 1200 : x.via === 'L' ? Math.max(350, 3 * (this.rt.L || 0)) : L === 'H' ? 900 : 450 : easy ? 250 : -1)), say = this.say.filter(x => t - x.at > (L === 'H' ? 1500 : 700) && !(L === 'H' && x.o?.k === 'rtc'));
     if (!need.length && !say.length && !(this.dirty && since > (P || easy ? 400 : G * 2)) && since < BEAT) return;
