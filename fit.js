@@ -4,7 +4,7 @@
    - 세로로 들었으면 body를 통째로 90도 돌림(html에 turn). 폰을 진짜로 돌리면 turn이 풀려서 두 번 안 돌아감
    - 안드로이드는 버튼을 누를 때 전체 화면 + 진짜 가로 고정. 되면 turn도 저절로 풀림. 아이폰은 이 기능이 없어서 돌려 그리기만
    - 키보드로 글을 쓰는 동안만 똑바로(세로) 보임. 키보드는 못 돌리기 때문
-   - @media 대신 쓰는 이름: tall(세로로 긺) w760 w700 w520(이 폭까지) h480(이 높이까지). 돌린 뒤의 크기로 정함
+   - @media 대신 쓰는 이름: tall(세로로 긺) w760 w700 w520(이 폭까지) h480 h330(이 높이까지). 돌린 뒤의 크기로 정함
    오래된 브라우저에서도 이 파일은 읽혀야 해서 옛 문법으로만 씀
    ============================================================ */
 (function () {
@@ -20,7 +20,7 @@
     if (F.turn) { w = ih; h = iw; } else if (p && typing && vv && vv.scale < 1.05) { w = vv.width; h = vv.height; top = vv.offsetTop; }
     if (p && typing && vv && baseH) { if (vv.height < baseH - 120) kbSeen = true; else if (kbSeen && vv.height > baseH - 60) { kbSeen = false; F.done(); } } /* 키보드만 내렸을 때도 가로로 돌아감 */
     F.w = w; F.h = h; F.top = top;
-    var c = { phone: p, turn: F.turn, typing: p && typing, tall: h >= w, w760: w <= 760, w700: w <= 700, w520: w <= 520, h480: h <= 480 };
+    var c = { phone: p, turn: F.turn, typing: p && typing, tall: h >= w, w760: w <= 760, w700: w <= 700, w520: w <= 520, h480: h <= 480, h330: h <= 330 };
     for (var k in c) d.classList[c[k] ? 'add' : 'remove'](k);
     if (p) { st.setProperty('--w', w + 'px'); st.setProperty('--h', h + 'px'); st.setProperty('--vw', w / 100 + 'px'); st.setProperty('--vh', h / 100 + 'px'); st.setProperty('--top', top + 'px'); st.setProperty('--iw', iw + 'px'); }
     else ['--w', '--h', '--vw', '--vh', '--top', '--iw'].forEach(function (n) { st.removeProperty(n); });
@@ -41,6 +41,8 @@
   document.addEventListener('fullscreenchange', function () { setTimeout(fit, 100); });
   if (vv) { vv.addEventListener('resize', function () { if (typing) { fit(); show(); } }); vv.addEventListener('scroll', function () { if (typing) fit(); }); }
   fit();
+  /* 카톡 같은 앱 안 브라우저는 폰 글자 크기 설정만큼 글자를 키움. 동그란 버튼은 못 늘어나서 그만큼 되돌림(--tz) */
+  try { var pr = document.createElement('i'); pr.style.cssText = 'position:absolute;font-size:100px'; d.appendChild(pr); var tz = parseFloat(getComputedStyle(pr).fontSize) / 100; d.removeChild(pr); if (tz > 1.02) st.setProperty('--tz', tz); } catch (e) {}
 
   /* ---------- 돌려 그린 화면(turn)의 스크롤: 브라우저마다 돌아간 칸을 미는 방향을 다르게 봐서 직접 움직임 ----------
      끌면 목록이 따라오고, 놓으면 미끄러지고, 끌다 놓은 자리의 버튼은 안 눌림. 진짜 가로 화면은 브라우저가 하는 그대로 */
