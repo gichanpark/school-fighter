@@ -36,7 +36,7 @@ class LobbyTransport {
     if (!this.live || !this.h.lane || !this.code || this.dialing) return; clearTimeout(this.retryL); const id = this.dialing = {}, code = this.code, t0 = now(); let ws, ok = false, over = false;
     const stop = why => {
       if (over) return; over = true; clearTimeout(late); if (this.dialing === id) this.dialing = null; if (ws) { ws.onopen = ws.onmessage = ws.onclose = ws.onerror = null; try { ws.close(); } catch {} }
-      if (ok && this.lane !== ws) return; /* 이미 새 줄로 옮겨 탄 뒤 */ if (ok) { this.lane = null; this.up.L = false; this.seen.L = -1e9; if (now() - t0 > 20000) this.bust = 0; } else if (!this.bust) this.note('서울 길', t0, false, why);
+      if (ok && this.lane !== ws) return; /* 이미 새 줄로 옮겨 탄 뒤 */ if (ok) { this.lane = null; this.up.L = false; this.seen.L = -1e9; for (const x of this.out) if (x.via === 'L') x.at = 0; /* 못 받았을 수 있는 것은 바로 다른 길로 */ if (now() - t0 > 20000) this.bust = 0; } else if (!this.bust) this.note('서울 길', t0, false, why);
       if (this.live && this.code === code && this.peer) this.retryL = setTimeout(() => this.startL(), REDIAL[Math.min(this.bust++, REDIAL.length - 1)]);
     }, late = setTimeout(() => stop('T'), 9000);
     try {
