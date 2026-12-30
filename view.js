@@ -44,8 +44,8 @@ function classroom() {
 /* 꾸미기 화면 배경 */
 function studio() {
   const G = new THREE.Group(), fl = flat(60, 48, { color: 0x7fa58f }); fl.rotation.x = -Math.PI / 2; G.add(fl); const w = flat(80, 26, { color: 0x2653ae }); w.position.set(0, 13, -9.2); G.add(w);
-  /* 뒤 배경은 Gemini로 그린 학교 옥상(lib/ui/lobby.png?v=5aad54ad). 그림의 바닥 위쪽만 써서 3D 바닥에 이어 붙임 */
-  const CUT = 180 / 252, HT = 9.5; new THREE.TextureLoader().load(g.asset ? g.asset('lib/ui/lobby.png?v=5aad54ad') : 'lib/ui/lobby.png?v=5aad54ad', t => { t.magFilter = t.minFilter = THREE.NearestFilter; t.generateMipmaps = false; t.repeat.set(1, CUT); t.offset.set(0, 1 - CUT); const p = new THREE.Mesh(new THREE.PlaneGeometry(HT / CUT * 448 / 252, HT), new THREE.MeshBasicMaterial({ map: t })); p.position.set(0, HT / 2, -9); G.add(p); });
+  /* 뒤 배경은 Gemini로 그린 학교 옥상(lib/ui/lobby.png?v=b0187bd1). 그림의 바닥 위쪽만 써서 3D 바닥에 이어 붙임 */
+  const CUT = 180 / 252, HT = 9.5; new THREE.TextureLoader().load(g.asset ? g.asset('lib/ui/lobby.png?v=b0187bd1') : 'lib/ui/lobby.png?v=b0187bd1', t => { t.magFilter = t.minFilter = THREE.NearestFilter; t.generateMipmaps = false; t.repeat.set(1, CUT); t.offset.set(0, 1 - CUT); const p = new THREE.Mesh(new THREE.PlaneGeometry(HT / CUT * 448 / 252, HT), new THREE.MeshBasicMaterial({ map: t })); p.position.set(0, HT / 2, -9); G.add(p); });
   const c = new THREE.Mesh(new THREE.CylinderGeometry(2.3, 2.45, .3, 12), new THREE.MeshLambertMaterial({ color: 0xffc931 })); c.position.y = -.151; G.add(c); return G;
 }
 
@@ -92,7 +92,7 @@ const QUICK = .13, FEEL = { shake: [0, .04, .15, .3], kick: [0, .05, .13, .26], 
 const calm = () => g.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches ? .3 : 1;
 const tierOf = p => p.hp <= 0 || p.dm >= 13 ? 3 : p.dm >= 7 ? 2 : 1;
 /* 무기마다 튀는 조각 [모양, 크기, 떨어지는 빠르기] */
-const CHIP = { 대걸레: ['물방울', 1.1, 26], '30cm 자': ['눈금', .8, 14], 의자: ['나무조각', 1, 30], '배드민턴 채': ['깃털', 1, 7], '삼선 슬리퍼': ['먼지', .8, 6], 교과서: ['종이', .55, 9], 급식판: ['건더기', 1.1, 28], '실험 플라스크': ['유리', 1, 26], 농구공: ['먼지', .9, 6], 리코더: ['음표', .5, 5], 우산: ['물방울', 1.1, 26], 책가방: ['종이', .6, 9], 분필: ['알갱이', .9, 24], 빗자루: ['지푸라기', 1.2, 10] };
+const CHIP = { 대걸레: ['물방울', 1.1, 26], '30cm 자': ['눈금', .8, 14], 의자: ['나무조각', 1, 30], '배드민턴 채': ['깃털', 1, 7], '삼선 슬리퍼': ['먼지', .8, 6], 교과서: ['종이', .55, 9], 급식판: ['건더기', 1.1, 28], '실험 플라스크': ['유리', 1, 26], 농구공: ['먼지', .9, 6], 리코더: ['음표', .5, 5], 우산: ['물방울', 1.1, 26], 책가방: ['종이', .6, 9], 분필: ['알갱이', .9, 24], 빗자루: ['지푸라기', 1.2, 10], '일렉 베이스 이도류': ['현조각', .9, 16] };
 { const { Mesh } = F.kit, pt = (a, r, z) => [Math.cos(a) * r, Math.sin(a) * r, z];
   /* 앞(+x)으로 길게 뻗은 삐죽한 충격 모양: 검은 테두리 + 노랑 + 하양 */
   const jag = (m, n, R, r, z, col) => { const q = i => { const a = i * Math.PI / n, long = 1 + .55 * Math.max(0, Math.cos(a)) + (i % 4 === 0 ? .18 : 0); return pt(a, (i % 2 ? r : R) * (i % 2 ? 1 : long), z); }; for (let i = 0; i < n * 2; i++) m.tri([0, 0, z], q(i), q(i + 1), col); return m; };
