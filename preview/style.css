@@ -145,7 +145,7 @@ body.kb #pad{display:none}body.kb #keys{display:block}
 .turn body{transform:translateX(var(--iw)) rotate(90deg)}
 .turn{--sl:env(safe-area-inset-top,0px);--sr:env(safe-area-inset-bottom,0px);--st:env(safe-area-inset-right,0px);--sb:env(safe-area-inset-left,0px)}
 /* 돌린 화면에서는 손가락 방향이 바뀌어서, 한쪽으로만 밀리게 막아 둔 것을 풂 */
-.turn .opts{touch-action:pan-x pan-y}.phone .stage canvas{touch-action:none}
+.turn .opts{touch-action:pan-x pan-y}.phone .opts{overflow-x:hidden}.phone .stage canvas{touch-action:none}
 .phone #turn{display:none}
 .phone .full{display:flex;padding:max(6px,var(--st)) max(8px,var(--sr)) max(6px,var(--sb)) max(8px,var(--sl))}.phone .full>.card{margin:auto}
 .phone header{flex-wrap:nowrap;gap:6px;padding:4px max(8px,var(--sr)) 4px max(8px,var(--sl))}.phone header>*{flex:none;white-space:nowrap}.phone header h1{font-size:18px}.phone h1 small{display:none}
@@ -154,7 +154,7 @@ body.kb #pad{display:none}body.kb #keys{display:block}
 .phone #msg{position:absolute;z-index:3;left:50%;top:50px;transform:translateX(-50%);max-width:90%;white-space:normal;word-break:keep-all;background:var(--ink);color:#fff;border:2px solid #fff;border-radius:6px;padding:6px 12px}.phone #msg:empty{display:none}
 .phone .acts{left:max(4px,var(--sl));right:4px;bottom:max(4px,var(--sb));gap:3px}.phone .acts button{padding:0}
 .phone.h480 .app{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
-.phone.h480 .zb{gap:8px;padding:4px 8px;margin-bottom:6px;line-height:1.3}.phone.h480 .zb .zi{width:24px;height:24px}.phone.h480 .zb b{font:700 15px/1.3 var(--pix)}.phone.h480 .opts h2{margin:8px 0 4px}
+.phone.h480 .zb{gap:8px;padding:4px 8px;margin-bottom:6px;line-height:1.3}.phone.h480 .zb .zi{width:24px;height:24px}.phone.h480 .zb b{font:700 15px/1.3 var(--pix)}.phone.h480 .zb:not(.on) b{display:none}.phone.h480 .opts h2{margin:8px 0 4px}
 .phone .pan{padding-right:var(--sr)}
 .phone.h480 #note{display:none}
 .phone.h480 .go{grid-template-columns:auto minmax(0,1fr);gap:6px;padding:4px 6px max(4px,var(--sb))}.phone.h480 .go button{padding:0 4px}
@@ -167,7 +167,7 @@ body.kb #pad{display:none}body.kb #keys{display:block}
 /* 로그인: 두 칸을 나란히 */
 .phone.h480 #auth .card{width:min(560px,100%)}
 .phone.h480 #authF{display:grid;grid-template-columns:1fr 1fr;gap:0 12px}.phone.h480 #authF>:not(label){grid-column:1/-1}.phone.h480 #authF label{margin-bottom:8px}.phone.h480 #authF .seg{margin:6px 0}.phone.h480 #authF .seg button{min-height:42px}.phone.h480 #authF h2{display:none}.phone.h480 #authN{margin:0 0 6px;line-height:1.35}.phone.h480 #authM{min-height:0;margin:4px 0 0}
-.phone.h480 #sure .sureB{grid-template-columns:112px minmax(0,1fr);gap:12px}.phone.h480 #sureI{width:112px}.phone.h480 .warn{padding:6px 10px;line-height:1.35}.phone.h480 #sureL{line-height:1.35;margin:4px 0}.phone.h480 #sure label:not(.chk){display:flex;gap:10px;align-items:center;margin-bottom:6px;white-space:nowrap}.phone.h480 #sure label:not(.chk) input{margin:0;flex:1}.phone.h480 #sureM{min-height:0;margin:4px 0 0}.phone.h480 .chk{min-height:44px}
+.phone.h480 #sure .sureB{grid-template-columns:112px minmax(0,1fr);gap:12px}.phone.h480 #sureI{width:112px}.phone.h480 .warn{padding:6px 10px;line-height:1.35}.phone.h480 #sureL{line-height:1.35;margin:4px 0}.phone.h480 #sure label:not(.chk){display:flex;gap:10px;align-items:center;margin-bottom:6px;white-space:nowrap}.phone.h480 #sure label:not(.chk) input{margin:0;flex:1}.phone.h480 #sureM{min-height:0;margin:4px 0 0}.phone.h480 #sure .two2{position:sticky;bottom:0}.phone.h480 .chk{min-height:44px}
 .phone.h480 #buy .card{width:min(560px,100%);display:grid;grid-template-columns:112px minmax(0,1fr);gap:0 14px;align-items:start}.phone.h480 #buy .card>*{grid-column:2}.phone.h480 #buy .card>#buyI{grid-column:1;grid-row:1/6;width:112px;margin:0}.phone.h480 #buy .card>.two2,.phone.h480 #buy .card>#buyM{grid-column:1/-1}.phone.h480 #buyM{min-height:0;margin:4px 0 0}
 /* 방: 숫자판 */
 #keypad{display:none}.phone #keypad{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:4px;margin-bottom:6px}#keypad .btn{padding:0;font:700 18px/1 var(--pix)}#keypad .btn:nth-child(6n){font:400 15px/1 var(--sm)}
@@ -177,7 +177,7 @@ body.kb #pad{display:none}body.kb #keys{display:block}
 .phone.h480 #loadVs img{width:min(calc(26*var(--vw)),calc(34*var(--vh)))}.phone.h480 #loadVs .zc img{width:24px}.phone.h480 #loadVs figcaption{font-size:18px}.phone.h480 #loadVs>b{font-size:36px}.phone.h480 .zc{margin-top:2px;line-height:1.25}
 /* 싸움 */
 .phone .bars{top:max(6px,var(--st))}.phone #quit{right:max(12px,var(--sr))}
-.phone #stick{bottom:max(18px,var(--sb))}.phone .btns{bottom:max(10px,var(--sb))}
+.phone #stick{bottom:max(18px,var(--sb))}.phone .btns{bottom:max(10px,var(--sb))}.phone .mk.mine{font-size:18px}
 .phone #end{overflow:auto;display:flex;padding:max(6px,var(--st)) max(8px,var(--sr)) max(6px,var(--sb)) max(8px,var(--sl))}.phone #end .card{margin:auto}.phone.h480 #endN{line-height:1.35}
 /* 관리자 메뉴 */
 .phone #winC{max-height:none}.phone #win{overflow:auto}
