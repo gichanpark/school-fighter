@@ -44,8 +44,8 @@ function classroom() {
 /* 꾸미기 화면 배경 */
 function studio() {
   const G = new THREE.Group(), fl = flat(60, 48, { color: 0x7fa58f }); fl.rotation.x = -Math.PI / 2; G.add(fl); const w = flat(80, 26, { color: 0x2653ae }); w.position.set(0, 13, -9.2); G.add(w);
-  /* 뒤 배경은 Gemini로 그린 학교 옥상(lib/ui/lobby.png?v=b0187bd1). 그림의 바닥 위쪽만 써서 3D 바닥에 이어 붙임 */
-  const CUT = 180 / 252, HT = 9.5; new THREE.TextureLoader().load(g.asset ? g.asset('lib/ui/lobby.png?v=b0187bd1') : 'lib/ui/lobby.png?v=b0187bd1', t => { t.magFilter = t.minFilter = THREE.NearestFilter; t.generateMipmaps = false; t.repeat.set(1, CUT); t.offset.set(0, 1 - CUT); const p = new THREE.Mesh(new THREE.PlaneGeometry(HT / CUT * 448 / 252, HT), new THREE.MeshBasicMaterial({ map: t })); p.position.set(0, HT / 2, -9); G.add(p); });
+  /* 뒤 배경은 Gemini로 그린 학교 옥상(lib/ui/lobby.png?v=5aad54ad). 그림의 바닥 위쪽만 써서 3D 바닥에 이어 붙임 */
+  const CUT = 180 / 252, HT = 9.5; new THREE.TextureLoader().load(g.asset ? g.asset('lib/ui/lobby.png?v=5aad54ad') : 'lib/ui/lobby.png?v=5aad54ad', t => { t.magFilter = t.minFilter = THREE.NearestFilter; t.generateMipmaps = false; t.repeat.set(1, CUT); t.offset.set(0, 1 - CUT); const p = new THREE.Mesh(new THREE.PlaneGeometry(HT / CUT * 448 / 252, HT), new THREE.MeshBasicMaterial({ map: t })); p.position.set(0, HT / 2, -9); G.add(p); });
   const c = new THREE.Mesh(new THREE.CylinderGeometry(2.3, 2.45, .3, 12), new THREE.MeshLambertMaterial({ color: 0xffc931 })); c.position.y = -.151; G.add(c); return G;
 }
 
@@ -63,7 +63,7 @@ function setMode(m) { mode = m; rooms.make.visible = m === 'make'; rooms.fight.v
 function frame(W, H, b, N, M) { const s = Math.min(W / N, (H - b) / M), side = Math.max(0, Math.ceil((W / s - N) / 2 - 1e-6)), rest = (H - b) / s - M, dn0 = mode === 'make' ? 0 : rest * .5, dn = Math.ceil(b / s + dn0 - 1e-6), up = Math.max(0, Math.ceil((H / s) - M - (b / s + dn0) - 1e-6)); return { s, side, up, w: N + 2 * side, h: M + up + dn, ox: (W - (N + 2 * side) * s) / 2, oy: b + dn0 * s - dn * s }; }
 let bottom = 0;
 function size(b) {
-  if (b !== undefined) bottom = b; if (!R) return; const r = cv.parentElement.getBoundingClientRect(), q = Math.min(3, g.devicePixelRatio || 1), W = Math.max(1, Math.round(r.width * q)), H = Math.max(1, Math.round(r.height * q)), [N, M] = DOTS[mode];
+  if (b !== undefined) bottom = b; if (!R) return; const r0 = cv.parentElement.getBoundingClientRect(), r = g.Fit?.turn ? { width: r0.height, height: r0.width } : r0 /* 폰을 세로로 들면 화면을 돌려 그려서 가로세로가 바뀌어 나옴 */, q = Math.min(3, g.devicePixelRatio || 1), W = Math.max(1, Math.round(r.width * q)), H = Math.max(1, Math.round(r.height * q)), [N, M] = DOTS[mode];
   const f = fr = frame(W, H, mode === 'make' ? Math.min(bottom * q, H * .5) : 0, N, M); R.setPixelRatio(1); R.setSize(W, H, false); RT.setSize(f.w, f.h); cam.aspect = N / M; cam.setViewOffset(N, M, -f.side, -f.up, f.w, f.h); const u = post.uniforms; u.n.value.set(f.w, f.h); u.o.value.set(f.ox, f.oy); u.s.value = f.s; fr.q = q; fr.H = H;
 }
 function draw() { R.setRenderTarget(RT); R.render(scene, cam); R.setRenderTarget(null); R.render(pscene, cam); }

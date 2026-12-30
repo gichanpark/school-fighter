@@ -2,13 +2,13 @@
 <html lang="ko"><head><meta charset="utf-8"><title>영일고 격투 (시험용)</title><meta name="googlebot" content="noindex,nofollow">
 <meta name="claude:search" content="폴리곤 도트 3D 1대1 격투 게임 시험판. 캐릭터 얼굴, 머리, 옷과 무기(대걸레, 자, 의자, 배드민턴 채, 슬리퍼, 교과서)를 고르고, 혼자 연습하거나 방 코드로 친구와 붙는다. 스틱과 버튼 네 개로 조작하는 학교 배경 대전 액션.">
 <meta name="robots" content="noindex,nofollow">
-<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes">
-<link rel="stylesheet" href="style.css?v=e58c3b35">
+<script src="fit.js?v=b8a7ba74"></script><link rel="stylesheet" href="style.css?v=14ad0c80">
 </head><body data-screen="make">
 <div class="app">
 <header><h1>영일고 격투 <small>시험용</small></h1><b id="whoami"></b><span id="msg" role="status"></span><button class="tool" id="admin" hidden>관리자 메뉴</button><button class="tool alt" id="mail" hidden>우편</button><button class="tool alt" id="news" hidden>공지</button><button class="tool alt" id="rand">무작위</button><button class="tool alt" id="out" hidden>로그아웃</button><button class="tool" id="snd">소리 켜짐</button></header>
-<section class="stage" id="stage" aria-label="캐릭터 미리보기"><canvas id="cv"></canvas><p id="err" hidden>3D를 불러오지 못했어. 새로고침해 줘.</p><div class="acts" id="acts"></div></section>
+<section class="stage" id="stage" aria-label="캐릭터 미리보기"><canvas id="cv"></canvas><div class="acts" id="acts"></div></section>
 <section class="pan"><p id="note" hidden></p><div class="tabs" role="tablist" id="tabs"></div><div class="opts" id="opts"></div>
 <div class="go" id="go"><button id="solo">혼자 연습</button><button id="online" class="main">친구랑 붙기</button></div></section>
 </div>
@@ -33,13 +33,15 @@
 <section id="room" class="full" hidden><div class="card">
  <div class="top"><button class="tool alt" id="roomBack">뒤로</button><h2 id="roomTitle">친구랑 붙기</h2></div>
  <div id="roomPick" class="two"><div><h3>방 만들기</h3><p>코드가 나오면 친구한테 불러 줘.</p><button id="mkRoom" class="big">방 만들기</button></div>
- <div><h3>코드로 들어가기</h3><input id="code" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="off" placeholder="0000" aria-label="방 코드 네 자리"><button id="joinRoom" class="big">들어가기</button></div></div>
+ <div><h3>코드로 들어가기</h3><input id="code" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="off" placeholder="0000" aria-label="방 코드 네 자리"><div id="keypad" role="group" aria-label="숫자"></div><button id="joinRoom" class="big">들어가기</button></div></div>
  <div id="roomWait" hidden><p>방 코드</p><strong id="codeBig"></strong><p id="waitMsg">친구가 들어오길 기다리는 중</p></div>
  <p id="roomMsg" role="status"></p>
 </div></section>
 
 <section id="win" class="full" hidden><div class="card" id="winC"></div></section>
 <section id="load"><div id="loadVs" hidden></div><div class="loadB"><b id="loadT" role="status">불러오는 중</b><i class="bar"><i></i></i><p id="loadTip"></p></div></section>
+
+<section id="sorry" class="full" role="alert" hidden><div class="card"><h2></h2><ol></ol><small></small></div></section>
 
 <section id="hud" hidden>
  <div class="bars"><div class="side" id="b0"><div class="who"><b class="nm"></b><i class="me">나</i><span class="pips"></span></div><div class="hp"><i class="lag"></i><i class="v"></i><em></em></div><div class="gz"><div class="ga"><i></i><em></em></div><div class="zt" hidden></div></div></div>
@@ -56,5 +58,5 @@
 <script src="lib/three.min.js?v=eb854986"></script><script src="lib/character3d.js?v=9e43b004"></script><script src="lib/weapons3d.js?v=19092ab7"></script><script src="lib/sounds3d.js?v=e4fadd53"></script>
 <script src="balance.js?v=85f2db9e"></script><script src="sets.js?v=8dfb23c1"></script><script src="tracks.js?v=3d73561c"></script><script src="sim.js?v=122e0b9f"></script><script src="bot.js?v=4d3fa21b"></script><script src="net.js?v=a3ae74bc"></script><script src="direct.js?v=a4b9e2bb"></script>
 <script>window.asset = u => (window.ASSETS && window.ASSETS[u]) || u;</script>
-<script src="lib/photon.js?v=201f6539"></script><script src="lib/supabase.js?v=cff1c8bc"></script><script src="account.js?v=75381143"></script><script src="music.js?v=615c2044"></script><script src="menus.js?v=5e37addd"></script><script src="view.js?v=cbf646fb"></script><script src="main.js?v=b254ee65"></script>
+<script src="lib/photon.js?v=201f6539"></script><script src="lib/supabase.js?v=cff1c8bc"></script><script src="account.js?v=75381143"></script><script src="music.js?v=615c2044"></script><script src="menus.js?v=ac456f9b"></script><script src="view.js?v=feb26f39"></script><script src="main.js?v=ffca5386"></script>
 </body></html>

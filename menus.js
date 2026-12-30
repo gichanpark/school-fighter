@@ -15,7 +15,7 @@ const setCap = k => k.set ? `<p class="zc"><img src="${k.icon}" alt="">${esc(k.s
 let from = 0, turn = 0, tip = Math.random() * TIPS.length | 0;
 const Loading = {
   on: false,
-  show(text, vs) { turn++; if (!this.on) { from = Date.now(); $('loadTip').textContent = TIPS[tip++ % TIPS.length]; } this.on = true; $('loadT').textContent = text; $('loadVs').hidden = !vs; if (vs) { const [a, b] = vs; $('loadVs').innerHTML = `<figure><img src="${a.img}" alt=""><figcaption>${esc(a.name)}</figcaption>${setCap(a)}</figure><b>VS</b><figure class="r"><img src="${b.img}" alt=""><figcaption>${esc(b.name)}</figcaption>${setCap(b)}</figure>`; } $('load').hidden = false; },
+  show(text, vs) { g.Fit?.done(); turn++; if (!this.on) { from = Date.now(); $('loadTip').textContent = TIPS[tip++ % TIPS.length]; } this.on = true; $('loadT').textContent = text; $('loadVs').hidden = !vs; if (vs) { const [a, b] = vs; $('loadVs').innerHTML = `<figure><img src="${a.img}" alt=""><figcaption>${esc(a.name)}</figcaption>${setCap(a)}</figure><b>VS</b><figure class="r"><img src="${b.img}" alt=""><figcaption>${esc(b.name)}</figcaption>${setCap(b)}</figure>`; } $('load').hidden = false; },
   /* 너무 빨리 끝나면 번쩍이니까 조금은 보여 줌 */
   hide(min = 600) { const my = turn, rest = min - (Date.now() - from); this.on = false; if (rest <= 0) $('load').hidden = true; else setTimeout(() => { if (my === turn) $('load').hidden = true; }, rest); }
 };
@@ -56,6 +56,7 @@ const picks = (cls, own) => `<div class="picks">${(own || cat).map(i => `<label>
 const picked = cls => [...document.querySelectorAll('.' + cls + ':checked')].map(i => { const [kind, name] = i.value.split('|'); return { kind, name }; });
 const num = id => Math.max(0, parseInt($(id).value) || 0);
 async function panel(target) {
+  g.Fit?.leave(); /* 폰 전체 화면에선 키보드가 글칸을 가릴 수 있음 */
   win('<h2>관리자 메뉴</h2><p>불러오는 중</p>', true); try { [users, cat] = await Promise.all([acct.rpc('admin_list'), acct.items()]); } catch (e) { return win(`<h2>관리자 메뉴</h2><p>${esc(e.message)}</p>${foot()}`); }
   const me = users.find(u => u.id === acct.uid) || {}, all = [['*', `전체 회원 (${users.length}명)`], ...users.map(u => [u.id, u.u])];
   const rows = users.map(u => `<tr><td><input type="checkbox" class="ck" value="${u.id}" aria-label="${esc(u.u)} 고르기" ${u.admin ? 'disabled' : ''}></td><td><button class="lnk" data-a="info" data-u="${u.id}">${esc(u.u)}</button>${u.name ? ` (${esc(u.name)})` : ''}${u.admin ? ' <i class="adm">관리자</i>' : ''}${u.ban ? ` <i class="bn">⛔ 정지 ${u.ban.until ? left(u.ban.until) + ' 남음' : '영구'}</i>` : ''}</td><td>${u.coins ?? 0}</td><td>${u.name ? esc(u.weapon) + '<br>' + esc(u.wear) : '아직 안 만듦'}</td><td>${u.win}승 ${u.lose}패</td><td class="ops"><button data-a="mail" data-u="${u.id}">우편</button><button data-a="games" data-u="${u.id}">대전</button><button data-a="take" data-u="${u.id}" class="dg">⚠ 몰수</button>${u.admin ? '' : u.ban ? `<button data-a="unban" data-u="${u.id}">정지 해제</button>` : `<button data-a="ban" data-u="${u.id}" class="dg">⚠ 정지</button>`}${me.owner && !u.owner ? `<button data-a="role" data-u="${u.id}">${u.admin ? '관리자 해제' : '관리자 지정'}</button>` + (u.admin ? '' : `<button data-a="del" data-u="${u.id}" class="dg">⚠ 삭제</button>`) : ''}</td></tr>`).join('');

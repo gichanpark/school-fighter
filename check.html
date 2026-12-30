@@ -7,6 +7,7 @@
 const o = document.getElementById('o'), end = document.getElementById('end'), re = document.getElementById('re'), row = t => { const li = document.createElement('li'); li.textContent = t; o.append(li); return li; }, wait = ms => new Promise(r => setTimeout(r, ms));
 async function run() {
   o.textContent = ''; re.hidden = true; end.textContent = '재는 중'; let good = true; const bad = t => { good = false; row('✕ ' + t); };
+  row(`화면: ${innerWidth} x ${innerHeight} (기기 ${screen.width} x ${screen.height}), 전체 화면 ${document.documentElement.requestFullscreen ? '됨' : '안 됨'}, 가로 고정 ${screen.orientation?.lock ? '됨' : '안 됨(돌려서 그림)'}`);
   try { const r = new THREE.WebGLRenderer(); row('○ 3D 화면: 됨'); r.dispose(); } catch (e) { bad('3D 화면: 안 됨. ' + e.message); }
   try { const a = await window.Account.check(); a === 'username' ? row('○ 계정 서버: 됨') : bad('계정 서버: 대답이 이상함. ' + a); } catch (e) { bad('계정 서버: 못 닿음. ' + e.message); }
   /* 기기끼리 바로 잇는 기능이 이 브라우저에 있는지(와이파이가 막는지는 두 대로 싸워 봐야 앎) */
