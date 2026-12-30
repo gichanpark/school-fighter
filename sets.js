@@ -13,13 +13,13 @@ const ART = {
   '과학 실험복': ['...kkkkkk...', '....kwwk....', '....kwwk....', '....kwwk....', '...kwwwwk...', '...kwwwwk...', '..kbbbbbbk..', '..kbbwbbbk..', '.kbbbbbwbbk.', '.kbwbbbbbbk.', 'kbbbbbwbbbbk', 'kkkkkkkkkkkk'], /* 플라스크 */
   유도복: ['............', '............', 'kkkkkkkkkkkk', 'kwwwkkkkwwwk', 'kwwwkwwkwwwk', 'kkkkkwwkkkkk', '....kkkk....', '...kwkkwk...', '..kwwkkwwk..', '..kwk..kwk..', '.kwwk..kwwk.', '.kkk....kkk.'], /* 묶은 띠 */
 };
-/* 우유 네 가지(12 x 14). 윤곽이 다 다름: 지붕갑, 빨대 꽂은 네모갑, 둥근 병, 숟가락 꽂은 컵 */
-Object.assign(INK, { c: '#7a4526', d: '#c98a52', p: '#f59db4', e: '#fff0cf' });
+/* 우유 네 가지(12 x 14). 셋은 똑같은 우유곽에 무늬만 다름(젖소, 초콜릿 칸, 딸기), 요거트는 병에 "요" */
+Object.assign(INK, { c: '#7a4526', d: '#c98a52', p: '#f59db4', e: '#fff0cf', h: '#b3182f', u: '#23408f' });
 const MILK = [
-  ['............', '..kkkkkkkk..', '..kbbbbbbk..', '..kwwwwwwk..', '.kwwwwwwwwk.', 'kwwwwwwwwwwk', 'kkkkkkkkkkkk', 'kkkkwwwwwwwk', 'kkkwwwwwkkkk', 'kwwwwwwkkkkk', 'kwwkkwwwwkkk', 'kbbbbbbbbbbk', 'kbbbbbbbbbbk', 'kkkkkkkkkkkk'],
-  ['......krrrk.', '......krkkk.', '......kwk...', '..kkkkkwkkk.', '..kddddddddk', '..kcccccccck', '..kcddcddcck', '..kcddcddcck', '..kcccccccck', '..kcddcddcck', '..kcddcddcck', '..kcccccccck', '..kddddddddk', '..kkkkkkkkkk'],
-  ['...kkkkkk...', '...kwswsk...', '...kwswsk...', '...kkkkkk...', '....kppk....', '...kppppk...', '..kppppppk..', '.kppggggppk.', '.kpprrrrppk.', '.kpprwrrppk.', '.kpppwrpppk.', '.kppppppppk.', '..kppppppk..', '...kkkkkk...'],
-  ['.........kkk', '.........knk', '........knk.', '...kkkkkknk.', '..kwwwwwwwk.', '.kwwwwwwwwwk', 'kkkkkkkkkkkk', '.keeeeeeeek.', '.kbeebbeebk.', '.kebbeebbek.', '..keeeeeek..', '..keeeeeek..', '..keeeeeek..', '...kkkkkk...']];
+  ['............', '..kkkkkkkk..', '..kbbbbbbk..', '..kwwwwwwk..', '.kwwwwwwwwk.', 'kwwwwwwwwwwk', 'kkkkkkkkkkkk', 'kwwwwwwwwwwk', 'kwkkkwwwkkwk', 'kwkkkkwwkkwk', 'kwwkkwwwwwwk', 'kwwwwwkkkwwk', 'kbbbbbbbbbbk', 'kkkkkkkkkkkk'],
+  ['............', '..kkkkkkkk..', '..kddddddk..', '..kcccccck..', '.kcccccccck.', 'kcccccccccck', 'kkkkkkkkkkkk', 'kddddccddddk', 'kddddccddddk', 'kcccccccccck', 'kddddccddddk', 'kddddccddddk', 'kcccccccccck', 'kkkkkkkkkkkk'],
+  ['............', '..kkkkkkkk..', '..khhhhhhk..', '..kppppppk..', '.kppppppppk.', 'kppppppppppk', 'kkkkkkkkkkkk', 'kppggggggppk', 'kphhwhhwhhpk', 'kphhhwhhhhpk', 'kpphwhhwhppk', 'kppphhhhpppk', 'kpppphhppppk', 'kkkkkkkkkkkk'],
+  ['..kkkkkkkk..', '..kuwuwuwk..', '..kkkkkkkk..', '...keeeek...', '..keeeeeek..', '.keeeeeeeek.', 'keeeuuuueeek', 'keeueeeeueek', 'keeueeeeueek', 'keeeuuuueeek', 'keeeueeueeek', 'keeeueeueeek', 'keuuuuuuuuek', 'kkkkkkkkkkkk']];
 const milk = i => src['m' + i] ||= 'data:image/svg+xml,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="-1 -1 14 16" shape-rendering="crispEdges">${[1, 0].map(o => MILK[i].map((r, y) => [...r].map((c, x) => c === '.' ? '' : o ? `<path fill="#fff" d="M${x - 1} ${y - 1}h3v3h-3z"/>` : `<path fill="${INK[c]}" d="M${x} ${y}h1v1h-1z"/>`).join('')).join('')).join('')}</svg>`);
 const src = {};
 function icon(wear) { if (!ART[wear]) return ''; return src[wear] ||= 'data:image/svg+xml,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="-1 -1 14 14" shape-rendering="crispEdges"><path fill="#2747a8" d="M-1-1h14v14H-1z"/>${ART[wear].map((r, y) => [...r].map((c, x) => c === '.' ? '' : `<path fill="${INK[c]}" d="M${x} ${y}h1v1h-1z"/>`).join('')).join('')}</svg>`); }
