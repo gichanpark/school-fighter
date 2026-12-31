@@ -30,7 +30,7 @@ const RULE = {
   comboCut: .88, comboMin: .35,  /* 이어서 맞을수록 피해가 줄어듦 */
   comboDown: 5,            /* 이어서 이만큼(동작 수) 맞으면 무조건 넘어짐(무한 콤보 막기) */
   comboLink: .15,             /* 풀려난 뒤 이 시간 안에 또 맞으면 이어 맞은 것으로 침 */
-  pushMax: 3,              /* 이어서 이만큼(동작 수)까지만 밀리고 굳음. 그다음부터는 피해만 받고 마음대로 움직임. 필살기와 되받아치기, 방어 기술, 버스트는 언제나 통함 */
+  pushMax: 3,              /* 이어서 이만큼(동작 수)까지만 밀리고 굳음. 그다음부터는 피해만 받고 마음대로 움직임. 필살기와 되받아치기, 방어 기술은 언제나 통함. 이만큼 맞은 순간부터는 굳어 있어도 방어 기술을 언제든 쓸 수 있음(sim.js의 canGuard) */
   flinch: .12,             /* 그렇게 버티는 중에 공격하다 맞으면 공격이 끊기고 이만큼만 움찔함 */
   pushReset: 2.5,          /* 이 시간 동안 안 맞거나 상대를 한 대 때리면 다시 처음부터 셈 */
   downTime: .75, wakeSafe: .55,  /* 넘어져 있는 시간, 일어난 뒤 안 맞는 시간 */
@@ -61,11 +61,6 @@ const GUARD = {
   메치기: { len: .7, on: [.03, .33], cool: 2.1, toss: 9, reach: 3.7 },
 };
 
-/* 버스트: 맞는 도중에 방어 버튼을 누르면 터뜨려서 상대를 날리고 빠져나옴. 어질어질할 때와 공중에 떴을 때도 됨. 넘어져 있을 때와 필살기를 맞는 중에는 안 됨.
-   wait = 맞기 시작하고 이만큼 지나야 눌림(막으려고 늦게 누른 것이 터지지 않게), cool = 다시 쓰기까지(새 판이면 바로 됨), len 동작 길이, at 터지는 때, r 닿는 거리, up 닿는 높이, safe 안 맞는 시간
-   dmg stun kx ky = 상대가 받는 피해, 굳는 시간, 날아가는 빠르기. 이걸로는 못 쓰러뜨림. 상대가 방어 기술로 막거나 안 맞는 중이면 안 날아감.
-   터진 뒤에는 둘 다 세 대를 다 맞은 것으로 쳐서(pushMax) 날아간 쪽도 다시 붙으러 올 수 있음(안 그러면 멀리서 던지는 무기만 좋아짐) */
-const BURST = { wait: .1, cool: 20, len: .5, at: .06, r: 5, up: 6, safe: 1.1, dmg: 4, stun: .55, kx: 9, ky: 9 };
 
 /* 무기: 기본 공격, 기술 1, 기술 2, 필살기.
    cool 다시 쓰기까지, end 끝나고 움직일 수 있는 시간, chain 맞히면 이 시간부터 기술로 이어짐, chase [넘어갈 거리, 최대 배율] 상대 뒤로 지나감 */
@@ -265,5 +260,5 @@ const SETS = {
   유도복: { name: '방과 후 도장', gun: ['의자', '빗자루'], say: '기합!', desc: '체력이 3분의 1 밑이면 15% 세게 때림', low: 1.15, at: 1 / 3 },
 };
 const setOf = (weapon, wear) => SETS[wear]?.gun.includes(weapon) ? SETS[wear] : null, wearFor = weapon => Object.keys(SETS).find(w => SETS[w].gun.includes(weapon));
-g.BAL = { LATER, LATER_WEAR, RULE, WEAR, GUARD, BURST, MOVES, MAG, MILK, OBJ, SETS, setOf, wearFor };
+g.BAL = { LATER, LATER_WEAR, RULE, WEAR, GUARD, MOVES, MAG, MILK, OBJ, SETS, setOf, wearFor };
 })(typeof globalThis !== 'undefined' ? globalThis : window);
