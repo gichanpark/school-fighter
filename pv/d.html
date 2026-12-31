@@ -1,7 +1,0 @@
-<!DOCTYPE html><meta charset="utf-8"><meta name="robots" content="noindex"><title>t</title><style>body{margin:0;background:#888}iframe{border:0;margin:4px;float:left}</style><body><script>
-const q=new URLSearchParams(location.search),Z=(q.get('z')||'667x331').split(','),M=q.get('m')||'hit';window.DRAW=q.get('draw')==='1';window.PHONE=w=>Math.min(...w.frameElement.dataset.z.split('x').map(Number))<600;
-window.SCENE=async w=>{const wait=ms=>new Promise(r=>setTimeout(r,ms));await w.document.fonts.ready;await wait(500);if(w.Fit.phone)w.document.body.classList.remove('kb');for(const i of['auth','load'])w.document.getElementById(i).hidden=true;const g=w.__game,L={...g.myKit().look};
- g.startFight({kits:[{look:{...L,wear:'급식 앞치마'},weapon:'급식 우유',wear:'급식 앞치마',name:'가나다라마바'},{look:{...L,wear:'체육복'},weapon:'배드민턴 채',wear:'체육복',name:'WWWWWW'}],me:0,bot:null});
- g.auto(()=>{const s=g.state,a=s.p[0],b=s.p[1];if(s.ph!==1){s.pt=999;return 0}if(M==='hit'){a.st=5;a.t=5;a.len=99;a.combo=3;a.cr=0;a.hn=3;a.ht=0;a.eg=1;b.hn=2;b.ht=0}else{a.hn=1;a.ht=0;a.cg=60;b.hn=4;b.ht=0;b.eg=1}a.x=-2;b.x=1.5;a.win=1;return 0});};
-for(const z of Z){const f=document.createElement('iframe'),[a,b]=z.split('x');f.width=a;f.height=b;f.dataset.z=z;f.src='game4.html';document.body.append(f)}
-</script>
